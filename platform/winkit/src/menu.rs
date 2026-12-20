@@ -157,7 +157,7 @@ pub struct Ended {
 /// Under the XP style a window's menus are XP's flat menus (`theme::WINXP_MENUS`; XP folder
 /// windows, 2026-11-30); the bar's own right-click menus are not drawn here.
 fn menus_look(look: &Look) -> Look {
-    if look.theme.bar_style == bevel_core::theme::BarStyle::Xp && !look.theme.popup.flat {
+    if matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) && !look.theme.popup.flat {
         Look { theme: &bevel_core::theme::WINXP_MENUS, ..look.clone() }
     } else {
         look.clone()

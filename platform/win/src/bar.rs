@@ -810,7 +810,7 @@ impl App {
             theme::BarStyle::Classic | theme::BarStyle::Win31 => Some(Rule::Classic),
             theme::BarStyle::Seven => Some(Rule::Seven),
             // Vista hid inactive icons behind its arrow as XP did (2026-12-09).
-            theme::BarStyle::Xp | theme::BarStyle::Vista => Some(Rule::Xp { hide_inactive: self.options.hide_inactive }),
+            theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Vista => Some(Rule::Xp { hide_inactive: self.options.hide_inactive }),
         }
     }
 
@@ -887,7 +887,7 @@ impl App {
     pub fn band_look(&self) -> bevel_core::quick_launch::BandLook {
         use bevel_core::quick_launch::BandLook;
         match self.bar_style {
-            theme::BarStyle::Xp => BandLook::Xp,
+            theme::BarStyle::Xp | theme::BarStyle::Zune => BandLook::Xp,
             theme::BarStyle::Vista => BandLook::Vista,
             _ => BandLook::Classic(self.era),
         }
@@ -977,7 +977,7 @@ impl App {
     fn classic_picture(&self, kind: window_icons::ClassicWindow, n: i32) -> Icon {
         use bevel_core::style_pictures;
         match self.bar_style {
-            theme::BarStyle::Xp => style_pictures::xp_window(kind, n),
+            theme::BarStyle::Xp | theme::BarStyle::Zune => style_pictures::xp_window(kind, n),
             // Vista (2026-12-09): 7's pictures, borrowed (Vista's own not cut yet).
             theme::BarStyle::Seven | theme::BarStyle::Vista => style_pictures::seven_window(kind, n),
             theme::BarStyle::Classic | theme::BarStyle::Win31 => window_icons::icon(self.era, kind),
@@ -1005,7 +1005,7 @@ impl App {
         let kind = self.group_classic(group)?;
         match self.bar_style {
             theme::BarStyle::Seven => Some(bevel_core::style_pictures::seven_window(kind, side)),
-            theme::BarStyle::Xp if side > 16 && bevel_core::luna::upscaled() => Some(if group.windows.len() > 1 {
+            (theme::BarStyle::Xp | theme::BarStyle::Zune) if side > 16 && bevel_core::luna::upscaled() => Some(if group.windows.len() > 1 {
                 bevel_core::style_pictures::xp_group(kind, side)
             } else {
                 bevel_core::style_pictures::xp_window(kind, side)
@@ -3328,7 +3328,7 @@ fn win_number(bar: HWND, slot: usize, mods: bevel_core::win_number::Mods) {
     match with_app(|app| app.bar_style) {
         Some(theme::BarStyle::Seven) => seven_number(bar, slot, mods),
         // (The hook takes only the plain keys in these looks: anything else was Windows'.)
-        Some(style @ (theme::BarStyle::Classic | theme::BarStyle::Xp | theme::BarStyle::Win31)) if mods == Mods::Plain => {
+        Some(style @ (theme::BarStyle::Classic | theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Win31)) if mods == Mods::Plain => {
             // The buttons in the bar's order, the whole list (every row, every scrolled-away part);
             // 3.1: the windows the Task List lists, each its own, in the bar's steady order (the Task
             // List puts the window in front first, which would move the numbers at every switch).
@@ -5331,7 +5331,7 @@ fn paint_bar(bar: HWND) {
         let (network, power, speaker) = {
             use bevel_core::style_pictures as sp;
             match app.bar_style {
-                theme::BarStyle::Xp => (sp::xp_network(&app.network), bevel_core::status::power_icon(app.era, &app.power), sp::xp_speaker(app.volume_muted)),
+                theme::BarStyle::Xp | theme::BarStyle::Zune => (sp::xp_network(&app.network), bevel_core::status::power_icon(app.era, &app.power), sp::xp_speaker(app.volume_muted)),
                 // Vista (2026-12-09): 7's pictures at 16, borrowed (Vista's own not cut yet).
                 // (drawn from the masters above size 1, 2026-12-15, stage 6: `seven4::icons`)
                 theme::BarStyle::Seven if app.seven_upscaled_now() => {

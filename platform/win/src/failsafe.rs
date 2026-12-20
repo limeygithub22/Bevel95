@@ -25,7 +25,7 @@ fn path() -> std::path::PathBuf {
 pub fn style_now(style: BarStyle) {
     let n = match style {
         BarStyle::Classic => 0,
-        BarStyle::Xp => 1,
+        BarStyle::Xp | BarStyle::Zune => 1,
         BarStyle::Seven => 2,
         BarStyle::Vista => 3,
         // Windows 3.1 (2026-12-10): a failure under it starts the next run with the classic bar,

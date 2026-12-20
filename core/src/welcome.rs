@@ -248,11 +248,12 @@ const SIZE_GROUP: &str = "Size";
 const KEY_GROUP: &str = "The Windows key opens";
 /// The looks, in the Theme menu's order (`theme::LOOKS`): the three classic ones in the group's
 /// first row, Windows XP and 7 in its second, under the first two.
-const SIX_LOOKS: [(Era, BarStyle, &str); 6] = [
+const SIX_LOOKS: [(Era, BarStyle, &str); 7] = [
     (Era::Win95, BarStyle::Classic, "Windows 9&5"),
     (Era::Win98, BarStyle::Classic, "Windows 9&8"),
     (Era::Win2000, BarStyle::Classic, "Windows &2000"),
     (Era::Win2000, BarStyle::Xp, "Windows &XP"),
+    (Era::Win2000, BarStyle::Zune, "Windows XP &Zune"),
     (Era::Win2000, BarStyle::Vista, "Windows &Vista"),
     (Era::Win2000, BarStyle::Seven, "Windows &7"),
 ];
@@ -265,12 +266,13 @@ const FIVE_LOOKS: [(Era, BarStyle, &str); 5] = [
 ];
 /// With Windows 3.1 first (`theme::WIN31_OFFERED`, 2026-12-10): three rows of three, Windows 7
 /// alone in the third.
-const SEVEN_LOOKS: [(Era, BarStyle, &str); 7] = [
+const SEVEN_LOOKS: [(Era, BarStyle, &str); 8] = [
     (Era::Win95, BarStyle::Win31, "Windows &3.1"),
     (Era::Win95, BarStyle::Classic, "Windows 9&5"),
     (Era::Win98, BarStyle::Classic, "Windows 9&8"),
     (Era::Win2000, BarStyle::Classic, "Windows &2000"),
     (Era::Win2000, BarStyle::Xp, "Windows &XP"),
+    (Era::Win2000, BarStyle::Zune, "Windows XP &Zune"),
     (Era::Win2000, BarStyle::Vista, "Windows &Vista"),
     (Era::Win2000, BarStyle::Seven, "Windows &7"),
 ];

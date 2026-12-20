@@ -135,6 +135,7 @@ impl Set {
 pub const fn set_for(era: Era, style: BarStyle) -> Set {
     match (style, era) {
         (BarStyle::Xp, _) => Set::WinXp,
+        (BarStyle::Zune, _) => Set::WinXp,
         // Vista (2026-12-09): 7's set, borrowed (Vista's own pointers not cut from its PC yet).
         (BarStyle::Seven | BarStyle::Vista, _) => Set::Win7,
         (BarStyle::Win31, _) => Set::Win31,

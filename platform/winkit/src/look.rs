@@ -118,7 +118,7 @@ fn for_settings(settings: &config::Config, scale: Scale) -> Look {
 /// file's pictures can be drawn. Without them (Setup's windows before anything is installed, its
 /// messages) the window keeps the 2000 look's classic frame (decisions.md, "The shared art file").
 fn xp_frame(style: theme::BarStyle) -> bool {
-    style == theme::BarStyle::Xp && bevel_core::art_file::available()
+    matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune) && bevel_core::art_file::available()
 }
 
 fn settings() -> config::Config {

@@ -129,7 +129,8 @@ pub fn scale_key(style: crate::theme::BarStyle) -> &'static str {
     match style {
         // 3.1's windows and desktop are the classic looks' size.
         crate::theme::BarStyle::Classic | crate::theme::BarStyle::Win31 => "scale",
-        crate::theme::BarStyle::Xp => "scale_xp",
+                    crate::theme::BarStyle::Xp => "scale_xp",
+            crate::theme::BarStyle::Zune => "scale_xp",
         crate::theme::BarStyle::Seven => "scale_7",
         crate::theme::BarStyle::Vista => "scale_vista",
     }
@@ -147,6 +148,7 @@ impl Config {
         match style {
             crate::theme::BarStyle::Classic | crate::theme::BarStyle::Win31 => self.scale,
             crate::theme::BarStyle::Xp => self.scale_xp,
+            crate::theme::BarStyle::Zune => self.scale_xp,
             crate::theme::BarStyle::Seven => self.scale_7,
             crate::theme::BarStyle::Vista => self.scale_vista,
         }
@@ -157,6 +159,7 @@ impl Config {
         match style {
             crate::theme::BarStyle::Classic | crate::theme::BarStyle::Win31 => self.scale = scale,
             crate::theme::BarStyle::Xp => self.scale_xp = scale,
+            crate::theme::BarStyle::Zune => self.scale_xp = scale,
             crate::theme::BarStyle::Seven => self.scale_7 = scale,
             crate::theme::BarStyle::Vista => self.scale_vista = scale,
         }

@@ -532,7 +532,7 @@ impl FindWindow {
             Some(action) => match quick::sharp_picture(self.era, style, action, n) {
                 quick::Sharp::Own(icon) | quick::Sharp::Smooth(icon) => Final { shown: Some(icon), done: true, key: None },
                 quick::Sharp::Windows(file) => {
-                    let classic = quick::picture_in(self.era, style == BarStyle::Xp, action);
+                    let classic = quick::picture_in(self.era, matches!(style, BarStyle::Xp | BarStyle::Zune), action);
                     Final { shown: smooth(classic.as_ref()), done: false, key: Some(file.to_string()) }
                 }
             },

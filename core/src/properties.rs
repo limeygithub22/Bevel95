@@ -1481,7 +1481,7 @@ fn set_look(v: &mut Values, look: Part) {
 /// The Look list's chosen entry for `values`.
 fn look_part(values: &Values) -> Part {
     match values.bar_style {
-        crate::theme::BarStyle::Xp => Part::LookXp,
+        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune => Part::LookXp,
         crate::theme::BarStyle::Seven => Part::LookSeven,
         crate::theme::BarStyle::Vista => Part::LookVista,
         crate::theme::BarStyle::Classic => Part::Look(values.era),
@@ -1841,7 +1841,7 @@ const DROP_ROW_H: i32 = 13;
 fn language_field(p: &Properties) -> Rect {
     let y = theme_form(p).style_y
         + match p.values.bar_style {
-            BarStyle::Xp => XP_GROUP_H + 8,
+            BarStyle::Xp | BarStyle::Zune => XP_GROUP_H + 8,
             BarStyle::Vista => VISTA_GROUP_H + 8,
             BarStyle::Seven => SEVEN_GROUP_H + 4,
             _ => 0,
