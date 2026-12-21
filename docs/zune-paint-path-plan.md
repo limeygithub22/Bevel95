@@ -1,5 +1,12 @@
 # Zune paint path: proper masters instead of runtime recolour
 
+> **Status (2026-12-21):** implemented for the bar path. The Zune 1x and 4x bar masters are in
+> `art/assets/zune/` and `art/assets/zune4/` (made by `tools/dev/zune_assets.py`), listed in
+> `art/src/zune.rs` and `art/src/zune4.rs` under the `zune/` and `zune4/` keys, and painted by
+> `core/src/zune.rs` (XP's paint code with `xp4::Variant::Zune`). The runtime recolour is gone from
+> `platform/win/src/bar.rs`. The Start menu panels still use XP's Luna masters (the recolour never
+> touched them); adding `zune/menu-*` masters is the remaining phase.
+
 ## Goal
 
 Stop recolouring XP's blue Luna bar at paint time (the block in

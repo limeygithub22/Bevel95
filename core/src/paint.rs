@@ -200,7 +200,8 @@ pub fn bar_layout(theme: &Theme, fonts: &Fonts, width: i32, bar: &Bar) -> BarLay
 /// where everything went, for hit-testing.
 pub fn paint_bar(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, bar: &Bar) -> BarLayout {
     match theme.bar_style {
-        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune => return crate::xp::paint_bar(fb, theme, fonts, bar),
+        crate::theme::BarStyle::Xp => return crate::xp::paint_bar(fb, theme, fonts, bar),
+        crate::theme::BarStyle::Zune => return crate::zune::paint_bar(fb, theme, fonts, bar),
         crate::theme::BarStyle::Seven => return crate::seven_bar::paint_bar(fb, fonts, bar),
         crate::theme::BarStyle::Vista => return crate::vista::paint_bar(fb, fonts, bar),
         crate::theme::BarStyle::Classic | crate::theme::BarStyle::Win31 => {}

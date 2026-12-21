@@ -31,6 +31,9 @@ pub const TASKS_AFTER: i32 = 6;
 /// 18, 8) and TaskBar::Rebar.Chevron's glyph (TaskbarChevron, 8x72: 6 states of 12).
 const BUTTON_PIC: art::Pic = art::pic_exactly::<{ 13 * 168 * 4 }>("xp/quick-button", Look::WinXp);
 const CHEVRON_PIC: art::Pic = art::pic_exactly::<{ 8 * 72 * 4 }>("xp/quick-chevron", Look::WinXp);
+/// Zune's 1x Quick Launch masters (bevel-art `zune/...`).
+const Z_BUTTON_PIC: art::Pic = art::pic_exactly::<{ 13 * 168 * 4 }>("zune/quick-button", Look::WinXp);
+const Z_CHEVRON_PIC: art::Pic = art::pic_exactly::<{ 8 * 72 * 4 }>("zune/quick-chevron", Look::WinXp);
 const BUTTON_MARGINS: (i32, i32, i32, i32) = (8, 3, 18, 8);
 
 /// The button's states in Luna's picture (0-based): normal (see-through), under the pointer,
@@ -40,6 +43,11 @@ const PRESSED: i32 = 2;
 
 fn picture(bytes: art::Pic, w: i32) -> Icon {
     crate::luna::icon_of(bytes, w)
+}
+
+/// The XP picture or, while painting Zune (`core::zune`), its Zune counterpart.
+fn pick(xp: art::Pic, zune: art::Pic) -> art::Pic {
+    if crate::xp4::variant() == crate::xp4::Variant::Zune { zune } else { xp }
 }
 
 /// The band of `shape`'s icons on XP's bar: the Start button `start`, the task area ending at
@@ -108,7 +116,7 @@ const CHEVRON_GLYPH_X: i32 = 4;
 /// held down its pressed one (XP's toolbar buttons; the normal state is see-through, so the bar
 /// shows), the icon on it; the "»" when icons are left out.
 pub fn paint(fb: &mut Framebuffer, band: &Layout, q: &Band, later: impl Fn(usize) -> bool) {
-    let button = picture(BUTTON_PIC, 13);
+    let button = picture(pick(BUTTON_PIC, Z_BUTTON_PIC), 13);
     for (i, r) in band.buttons.iter().enumerate() {
         let state = if q.pressed == Some(i) {
             Some(PRESSED)
@@ -147,7 +155,7 @@ pub fn paint(fb: &mut Framebuffer, band: &Layout, q: &Band, later: impl Fn(usize
             crate::xp4::paint_part_as(crate::xp4::Master::QuickButton, fb, &button, 6, state, BUTTON_MARGINS, Rect::new(r.x, 0, r.w, fb.height), false);
         }
         // (the glyph has no master: above size 1 it is the exact way's picture)
-        let glyph = picture(CHEVRON_PIC, 8);
+        let glyph = picture(pick(CHEVRON_PIC, Z_CHEVRON_PIC), 8);
         // (VAlign Top of the part laid over the bar's height: the glyph's own see-through rows put
         // its "»" at rows 7..11; its states as the button's: 7BB6E8, white under the pointer,
         // 7BB6E8 held)
@@ -162,6 +170,7 @@ pub const PRESSED_DX: i32 = 1;
 /// Internet Explorer and Show Desktop as XP drew them (bevel-art `xp/quick-icons`: XP's
 /// premultiplied colours, cut from the XP Reference PC's capture, with the icon files' alpha).
 const DRAWN_PIC: art::Pic = art::pic_exactly::<{ 16 * 32 * 4 }>("xp/quick-icons", Look::WinXp);
+const Z_DRAWN_PIC: art::Pic = art::pic_exactly::<{ 16 * 32 * 4 }>("zune/quick-icons", Look::WinXp);
 
 /// The picture XP drew for `icon` when it is one of the band's own (Internet Explorer's or Show
 /// Desktop's 16-pixel picture, pixel for pixel), premultiplied; `None` for any other picture (the
@@ -172,7 +181,7 @@ fn as_drawn(icon: &Icon) -> Option<Icon> {
         return None;
     }
     let k = [Builtin::InternetExplorer, Builtin::ShowDesktop].iter().position(|&b| crate::xp_icons::icon(xp_picture(b), 16).pixels == icon.pixels)?;
-    let all = picture(DRAWN_PIC, 16);
+    let all = picture(pick(DRAWN_PIC, Z_DRAWN_PIC), 16);
     Some(Icon { width: 16, height: 16, pixels: all.pixels[k * 256..(k + 1) * 256].to_vec() })
 }
 

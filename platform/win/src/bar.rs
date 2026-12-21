@@ -5751,38 +5751,6 @@ fn paint_bar(bar: HWND) {
         } else {
             (paint::paint_bar(&mut fb, app.theme, &app.fonts(), &state), Vec::new(), None)
         };
-        // Zune: the XP bar is painted with XP's blue Luna masters above; recolour it to Zune's
-        // black taskbar and orange Start button here, since no Zune masters exist yet. Blue
-        // (taskbar, task buttons, tray) becomes dark grey/black; the green Start button becomes
-        // orange. White text and coloured icons are left alone.
-        if app.bar_style == theme::BarStyle::Zune {
-            let start_w = layout.start.w + 1;
-            for y in 0..fb.height {
-                for x in 0..fb.width {
-                    let idx = (y * fb.width + x) as usize;
-                    let px = fb.pixels[idx];
-                    let a = (px >> 24) & 0xFF;
-                    if a == 0 { continue; }
-                    let r = ((px >> 16) & 0xFF) as u8;
-                    let g = ((px >> 8) & 0xFF) as u8;
-                    let b = (px & 0xFF) as u8;
-                    // White (text) stays.
-                    if r == 255 && g == 255 && b == 255 { continue; }
-                    let new_px = if x < start_w && g > r.saturating_add(20) && g > b.saturating_add(20) {
-                        // green Start button -> orange
-                        (a << 24) | (0xF7 << 16) | (0x9B << 8) | 0x2D
-                    } else if b > r.saturating_add(10) && b >= g && !(r > 200 && g > 200) {
-                        // blue taskbar/tray/task buttons -> dark grey
-                        let lum = (r as u32 + g as u32 + b as u32) / 3;
-                        let dark = (lum * 30 / 100).min(60) as u32;
-                        (a << 24) | (dark << 16) | (dark << 8) | dark
-                    } else {
-                        px
-                    };
-                    fb.pixels[idx] = new_px;
-                }
-            }
-        }
         app.task_row = layout.scroll.map_or(0, |s| s.row); // within the rows there are now
         // Under 7 above 2 (2026-12-08) the live pictures are drawn at the measured size and
         // enlarged with the bar: one consistent picture.

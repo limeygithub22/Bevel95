@@ -53,6 +53,8 @@ mod win31;
 mod winhelp;
 mod xp;
 mod xp_kinds;
+mod zune;
+mod zune4;
 mod xp_window;
 
 /// The Windows a picture was taken from.
@@ -163,6 +165,8 @@ const GROUPS: &[&[Entry]] = &[
     colors256::ENTRIES,
     xp::ENTRIES,
     xp_kinds::ENTRIES,
+    zune::ENTRIES,
+    zune4::ENTRIES,
     xp_window::ENTRIES,
     seven::ENTRIES,
     seven4::ENTRIES,
@@ -202,6 +206,9 @@ pub const IN_FILE: &[&str] = &[
     // The XP and 7 styles: the classic looks need none of it.
     "xp/",
     "xp4/",
+    // The XP Zune style's masters (2026-12-21): its own zune/ and zune4/ pictures.
+    "zune/",
+    "zune4/",
     "seven/",
     // The 7 style's masters above size 1 (2026-12-15).
     "seven4/",

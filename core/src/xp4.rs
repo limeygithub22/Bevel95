@@ -32,7 +32,7 @@
 //! size. XP's small drawings are retouched by hand, so a 48 shrunk to 24 is not the 1x picture;
 //! at exactly 1x XP's own pixels stay.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
 use crate::art::{Look, Pic};
@@ -176,6 +176,13 @@ pub fn hot_from(native: &Icon, normal: &Icon, hot: &Icon) -> Icon {
     Icon { width: native.width, height: native.height, pixels }
 }
 
+/// Which style the masters answer for: XP's blue Luna or Zune (same layout, different colours).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Variant {
+    Xp,
+    Zune,
+}
+
 /// One recorded part: what `xp::paint_part` was asked to lay.
 #[derive(Clone, Debug)]
 pub struct Op {
@@ -186,11 +193,27 @@ pub struct Op {
     pub margins: (i32, i32, i32, i32),
     pub rect: Rect,
     pub tile: bool,
+    /// The style whose 1x painting recorded this part.
+    pub variant: Variant,
 }
 
 thread_local! {
     static RECORD: RefCell<Option<Vec<Op>>> = const { RefCell::new(None) };
-    static SHRUNK: RefCell<HashMap<(Master, i32, i32, i32), Icon>> = RefCell::new(HashMap::new());
+    static SHRUNK: RefCell<HashMap<(Master, i32, i32, i32, Variant), Icon>> = RefCell::new(HashMap::new());
+    static VARIANT: Cell<Variant> = const { Cell::new(Variant::Xp) };
+}
+
+/// The style being painted on this thread (XP unless `with_variant` says Zune).
+pub fn variant() -> Variant {
+    VARIANT.with(Cell::get)
+}
+
+/// Runs `f` with `v`'s masters (Zune reuses XP's layout; only the pictures differ).
+pub fn with_variant<R>(v: Variant, f: impl FnOnce() -> R) -> R {
+    let before = VARIANT.with(|c| c.replace(v));
+    let out = f();
+    VARIANT.with(|c| c.set(before));
+    out
 }
 
 /// Runs `f` (a 1x painting) and gives back the parts with masters it laid, in order.
@@ -206,7 +229,7 @@ pub fn record<R>(f: impl FnOnce() -> R) -> (R, Vec<Op>) {
 pub fn paint_part_as(master: Master, fb: &mut Framebuffer, pic: &Icon, states: i32, state: i32, margins: (i32, i32, i32, i32), r: Rect, tile: bool) {
     RECORD.with(|rec| {
         if let Some(ops) = rec.borrow_mut().as_mut() {
-            ops.push(Op { master, pic: pic.clone(), states, state, margins, rect: r, tile });
+            ops.push(Op { master, pic: pic.clone(), states, state, margins, rect: r, tile, variant: variant() });
         }
     });
     crate::xp::paint_part(fb, pic, states, state, margins, r, tile);
@@ -245,6 +268,32 @@ const MENU_ARROW: Pic = crate::art::pic_exactly::<{ 64 * 96 * 4 }>("xp4/menu-mor
 const MENU_ARROW_HOT: Pic = crate::art::pic_exactly::<{ 64 * 96 * 4 }>("xp4/menu-more-arrow-hot", Look::WinXp);
 const SHADOW: Pic = crate::art::pic_exactly::<{ 391 * 5 * 4 }>("xp/start-menu-shadow", Look::WinXp);
 const MENU_LOGOFF: Pic = crate::art::pic_exactly::<{ 388 * 156 * 4 }>("xp4/menu-logoff", Look::WinXp);
+
+// Zune's 4x masters (art `zune4/...`; `core::zune`): Bevel95's recolour of the XP 4x masters
+// (`tools/dev/zune_assets.py`), for the Zune bar style above size 1.
+const Z_TASKBAR: Pic = crate::art::pic_exactly::<{ 200 * 112 * 4 }>("zune4/taskbar", Look::WinXp);
+const Z_START_NORMAL: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("zune4/start-button-normal", Look::WinXp);
+const Z_START_HOT: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("zune4/start-button-hot", Look::WinXp);
+const Z_START_PRESSED: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("zune4/start-button-pressed", Look::WinXp);
+const Z_WORD: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("zune4/start-word", Look::WinXp);
+const Z_WORD_SHADOW: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("zune4/start-word-shadow", Look::WinXp);
+const Z_FLAG: Pic = crate::art::pic_exactly::<{ 100 * 80 * 4 }>("zune4/start-flag", Look::WinXp);
+const Z_TASK_NORMAL: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-normal", Look::WinXp);
+const Z_TASK_HOT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-hot", Look::WinXp);
+const Z_TASK_FRONT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-in-front", Look::WinXp);
+const Z_TASK_FRONT_HOT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-in-front-hot", Look::WinXp);
+const Z_TASK_FLASH: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-flashing", Look::WinXp);
+const Z_TRAY: Pic = crate::art::pic_exactly::<{ 440 * 112 * 4 }>("zune4/tray", Look::WinXp);
+const Z_QUICK: Pic = crate::art::pic_exactly::<{ 52 * 672 * 4 }>("zune4/quick-button", Look::WinXp);
+/// Zune's round arrow by `Master::TrayChevron`'s state.
+const Z_CHEVRON: [Pic; 6] = [
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("zune4/tray-chevron-closed-normal", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("zune4/tray-chevron-closed-hot", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("zune4/tray-chevron-closed-pressed", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("zune4/tray-chevron-open-normal", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("zune4/tray-chevron-open-hot", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("zune4/tray-chevron-open-pressed", Look::WinXp),
+];
 
 /// The Start menu's fixed pictures that have XP's own icon in every native size (brief 122), by
 /// `Master::MenuIcon`'s number: the right column's ten in `xp_start::RIGHT`'s order, then Log Off and
@@ -325,23 +374,28 @@ const ICONS: [[Pic; 4]; 12] = [
     ],
 ];
 
+/// The XP picture or, while painting Zune, its Zune counterpart.
+fn pick(xp: Pic, zune: Pic) -> Pic {
+    if variant() == Variant::Zune { zune } else { xp }
+}
+
 /// The master's picture for `master` in `state`, at 4x.
 fn master_pic(master: Master, state: i32) -> Icon {
     let (bytes, w): (Pic, i32) = match (master, state) {
-        (Master::Taskbar, _) => (TASKBAR, 200),
-        (Master::StartButton, 1) => (START_HOT, 396),
-        (Master::StartButton, 2) => (START_PRESSED, 396),
-        (Master::StartButton, _) => (START_NORMAL, 396),
-        (Master::TaskButton, 1) => (TASK_HOT, 104),
-        (Master::TaskButton, 2 | 4) => (TASK_FRONT, 104),
-        (Master::TaskButton, 3 | 5) => (TASK_FRONT_HOT, 104),
-        (Master::TaskButton, _) => (TASK_NORMAL, 104),
-        (Master::TaskFlash, _) => (TASK_FLASH, 104),
-        (Master::Tray, _) => (TRAY, 440),
-        (Master::TrayChevron, s) => (CHEVRON[s.clamp(0, 5) as usize], 76),
+        (Master::Taskbar, _) => (pick(TASKBAR, Z_TASKBAR), 200),
+        (Master::StartButton, 1) => (pick(START_HOT, Z_START_HOT), 396),
+        (Master::StartButton, 2) => (pick(START_PRESSED, Z_START_PRESSED), 396),
+        (Master::StartButton, _) => (pick(START_NORMAL, Z_START_NORMAL), 396),
+        (Master::TaskButton, 1) => (pick(TASK_HOT, Z_TASK_HOT), 104),
+        (Master::TaskButton, 2 | 4) => (pick(TASK_FRONT, Z_TASK_FRONT), 104),
+        (Master::TaskButton, 3 | 5) => (pick(TASK_FRONT_HOT, Z_TASK_FRONT_HOT), 104),
+        (Master::TaskButton, _) => (pick(TASK_NORMAL, Z_TASK_NORMAL), 104),
+        (Master::TaskFlash, _) => (pick(TASK_FLASH, Z_TASK_FLASH), 104),
+        (Master::Tray, _) => (pick(TRAY, Z_TRAY), 440),
+        (Master::TrayChevron, s) => (pick(CHEVRON[s.clamp(0, 5) as usize], Z_CHEVRON[s.clamp(0, 5) as usize]), 76),
         (Master::QuickButton, s) => {
             // One 52x112 frame of the strip, chosen before it is shrunk.
-            let strip = rgba(&QUICK, 52);
+            let strip = rgba(&pick(QUICK, Z_QUICK), 52);
             let at = (s.clamp(0, 5) * 112 * 52) as usize;
             return Icon { width: 52, height: 112, pixels: strip.pixels[at..at + 112 * 52].to_vec() };
         }
@@ -353,8 +407,8 @@ fn master_pic(master: Master, state: i32) -> Icon {
         (Master::MenuMoreArrow, 1) => (MENU_ARROW_HOT, 64),
         (Master::MenuMoreArrow, _) => (MENU_ARROW, 64),
         (Master::MenuLogoff, _) => (MENU_LOGOFF, 388),
-        (Master::StartWord, _) => (WORD, 164),
-        (Master::StartFlag, _) => (FLAG, 100),
+        (Master::StartWord, _) => (pick(WORD, Z_WORD), 164),
+        (Master::StartFlag, _) => (pick(FLAG, Z_FLAG), 100),
         (Master::StartLabel { text, shadow }, _) => return label::master(text, shadow),
         (Master::MenuShadow, _) => (SHADOW, 391),
         // (not a master: laid by `menu_icon`; its 4x size for completeness)
@@ -371,9 +425,10 @@ fn master_pic(master: Master, state: i32) -> Icon {
 }
 
 fn word_parts() -> [(Icon, Rect); 3] {
-    let flag = rgba(&FLAG, 100);
-    let shadow = rgba(&WORD_SHADOW, 164);
-    let word = rgba(&WORD, 164);
+    let zune = variant() == Variant::Zune;
+    let flag = rgba(&if zune { Z_FLAG } else { FLAG }, 100);
+    let shadow = rgba(&if zune { Z_WORD_SHADOW } else { WORD_SHADOW }, 164);
+    let word = rgba(&if zune { Z_WORD } else { WORD }, 164);
     // On the button, at 1x (the kit's manifest): the flag at (10, 5), the shadow and the word at (34, 8).
     [(flag, Rect::new(10, 5, 25, 20)), (shadow, Rect::new(34, 8, 41, 16)), (word, Rect::new(34, 8, 41, 16))]
 }
@@ -469,7 +524,7 @@ fn shrunk(master: Master, state: i32, w: i32, h: i32) -> Icon {
 
 /// The picture `make` gives for `master`/`state` at `w` x `h`, made once and kept.
 fn shrunk_with(master: Master, state: i32, w: i32, h: i32, make: impl FnOnce() -> Icon) -> Icon {
-    let key = (master, state, w, h);
+    let key = (master, state, w, h, variant());
     if let Some(p) = SHRUNK.with(|s| s.borrow().get(&key).cloned()) {
         return p;
     }
@@ -561,7 +616,9 @@ pub fn upscale_on(full: &Framebuffer, under: &Framebuffer, ops: &[Op], scale: Sc
     for op in ops {
         crate::xp::paint_part(&mut bg, &op.pic, op.states, op.state, op.margins, op.rect, op.tile);
     }
+    let saved_variant = VARIANT.with(Cell::get);
     for op in ops {
+        VARIANT.with(|c| c.set(op.variant));
         let r = scale.rect(op.rect);
         if op.master == Master::StartWord {
             // The flag, the word's shadow, the word, at their places on the button.
@@ -615,6 +672,7 @@ pub fn upscale_on(full: &Framebuffer, under: &Framebuffer, ops: &[Op], scale: Sc
         let margins = (times(scale, m.0), times(scale, m.1), times(scale, m.2), times(scale, m.3));
         crate::xp::paint_part(&mut big, &p, 1, 0, margins, r, op.tile);
     }
+    VARIANT.with(|c| c.set(saved_variant));
     // Every 1x pixel the parts do not explain: the EXACT way's picture there.
     for y in 0..full.height {
         for x in 0..full.width {
