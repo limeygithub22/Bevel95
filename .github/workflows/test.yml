@@ -28,3 +28,18 @@ jobs:
       # The shared art file the programs read at their start, made by its one maker beside the bar.
       - name: Art file
         run: cargo run --release -p bevel-core --example artfile -- target/release/bevel95.dat target/release/bevel95.exe
+      # A ready-to-run portable copy of this build, to download from the run's Artifacts.
+      - name: Pack portable copy
+        shell: pwsh
+        run: |
+          $stage = "bevel95-portable"
+          New-Item -ItemType Directory -Force "$stage/programs" | Out-Null
+          foreach ($name in @("bevel95.exe", "bevel95.dat", "restore-taskbar.exe")) { Copy-Item "target/release/$name" $stage }
+          foreach ($name in @("bevel-help.exe", "folders.exe", "minefield.exe", "solitaire.exe", "hearts.exe", "calculator.exe", "explorer-web.exe", "paint.exe", "notepad.exe", "mail.exe", "progman.exe")) { Copy-Item "target/release/$name" "$stage/programs" }
+          cargo run --quiet --release -p bevel-winkit --example pack -- --settings "$stage/settings.txt"
+          if ($LASTEXITCODE -ne 0) { throw "The portable settings.txt could not be made." }
+          Compress-Archive -Path "$stage/*" -DestinationPath "Bevel95-portable.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bevel95-portable
+          path: Bevel95-portable.zip

@@ -1,0 +1,36 @@
+# Builds the installer and the portable zip on Windows and publishes them as a GitHub Release.
+# Start it by hand (Actions > Release > Run workflow); the tag names the release.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v0.3.2-zune"
+        required: true
+        default: v0.3.2-zune
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.99.1 (MSVC)
+        run: rustup toolchain install 1.99.1 --profile minimal --component clippy && rustup default 1.99.1
+      - name: Inno Setup 6
+        run: choco install innosetup -y --no-progress
+      - name: Build installer and portable zip
+        shell: pwsh
+        run: ./tools/release.ps1
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $files = @(Get-ChildItem "private/dist" -Recurse -Include "Bevel95-*.exe", "Bevel95-*-portable.zip" | ForEach-Object FullName)
+          if ($files.Count -eq 0) { throw "No release files were made." }
+          gh release create $env:TAG @files --title "Bevel95 $env:TAG" --generate-notes
