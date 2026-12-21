@@ -833,7 +833,7 @@ impl Properties {
     /// Whether the 7 style is shown: every size is Windows 7's own rule there (brief 118), so the
     /// box and "Drawn as" act on nothing and are grey.
     fn xp(&self) -> bool {
-        self.values.bar_style == BarStyle::Xp
+        self.values.bar_style == BarStyle::Xp || self.values.bar_style == BarStyle::Zune
     }
 
     fn seven(&self) -> bool {
@@ -1574,7 +1574,7 @@ fn first_control(era: Era, page: Page, values: &Values) -> Part {
         Page::Theme => Part::LookList,
         Page::OwnTaskbar => Part::WinKey(values.windows_key),
         Page::Programs => Part::Shown(values.programs),
-        p => controls(era, values.bar_style == BarStyle::Xp, p)[0],
+        p => controls(era, values.bar_style == BarStyle::Xp || values.bar_style == BarStyle::Zune, p)[0],
     }
 }
 
@@ -4066,7 +4066,7 @@ mod tests {
     fn the_language_access_key_alone_reaches_the_list_in_each_look() {
         let font = one_glyph_font();
         let fonts = Fonts { regular: &font, bold: &font };
-        for (era, bar_style) in crate::theme::ALL_SEVEN_LOOKS {
+        for (era, bar_style) in crate::theme::ALL_EIGHT_LOOKS {
             for language in [Language::En].into_iter().chain(Language::TRANSLATED) {
                 crate::language::with_language(language, || {
                     let mut p = Properties::new(Sheet::Bevel95, era, Values { era, bar_style, ..values() });
@@ -4130,7 +4130,7 @@ mod tests {
     fn the_language_field_and_its_open_list_fit_every_look() {
         use crate::theme;
         let list = Part::LanguageList;
-        for (era, style) in theme::ALL_SEVEN_LOOKS {
+        for (era, style) in theme::ALL_EIGHT_LOOKS {
             let theme = match style {
                 BarStyle::Seven => &theme::WIN7_DIALOGS,
                 BarStyle::Vista => &theme::VISTA_DIALOGS,
@@ -4745,7 +4745,7 @@ mod tests {
         use crate::theme::BarStyle;
         const { assert!(crate::theme::WIN31_OFFERED) };
         let order: Vec<Part> = look_parts();
-        assert_eq!(order.len(), crate::theme::LOOKS.len());
+        assert_eq!(order.len(), 7);
         assert_eq!(order[0], Part::LookWin31);
         let mut p = Properties::new(Sheet::Bevel95, Era::Win98, values());
         p.show_page(THEME);

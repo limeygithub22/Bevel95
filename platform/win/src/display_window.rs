@@ -94,7 +94,7 @@ pub fn xp_choice() -> Choice {
 
 /// Whether the bar draws in the XP style (its Display Properties and desktop are XP's).
 fn xp_style() -> bool {
-    with_app(|app| app.bar_style == bevel_core::theme::BarStyle::Xp).unwrap_or(false)
+    with_app(|app| app.bar_style == bevel_core::theme::BarStyle::Xp || app.bar_style == bevel_core::theme::BarStyle::Zune).unwrap_or(false)
 }
 
 /// OK and Apply under the XP style: `choice` is now XP's; saved (only the "xp" lines change) and

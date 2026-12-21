@@ -1127,7 +1127,7 @@ fn submenu_of(level: usize, index: usize) -> Option<(Kind, Menu, MenuStyle)> {
             }
             _ => return None,
         };
-        Some((want, app.era, parent.menu.show_keys, app.bar_style == bevel_core::theme::BarStyle::Xp, xp_cascade))
+        Some((want, app.era, parent.menu.show_keys, app.bar_style == bevel_core::theme::BarStyle::Xp || app.bar_style == bevel_core::theme::BarStyle::Zune, xp_cascade))
     })
     .flatten()?;
     let started = std::time::Instant::now();

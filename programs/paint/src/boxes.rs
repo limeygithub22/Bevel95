@@ -159,7 +159,7 @@ pub fn set_as_wallpaper(tiled: bool) {
     let Some((path, era)) = kit::with::<Paint, _>(|p| p.form.path.clone().map(|path| (path, p.form.era))).flatten() else { return };
     // Under XP's bar style the XP style's own wallpaper, never the 2000 look's that Paint draws in
     // (an outside review of 2026-12-12, finding 21).
-    let xp = bevel_winkit::look::bar_style() == bevel_core::theme::BarStyle::Xp;
+    let xp = bevel_winkit::look::bar_style() == bevel_core::theme::BarStyle::Xp || bevel_winkit::look::bar_style() == bevel_core::theme::BarStyle::Zune;
     let file_path = data_dir().join(bevel_core::display::FILE);
     match state_file::change(&file_path, "", |text| file::wallpaper_text(text, era, xp, &path, tiled)) {
         Ok(()) => {

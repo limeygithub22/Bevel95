@@ -896,7 +896,7 @@ mod tests {
                     let mut tree = Folder::default();
                     add_own_programs_later(&mut tree, style, |p| Some(p.file.into()));
                     tree.localize_start(|file| OWN_PROGRAMS.iter().find(|p| p.file == file).map(|p| p.name));
-                    if style == BarStyle::Xp {
+                    if style == BarStyle::Xp || style == BarStyle::Zune {
                         for group in std::iter::once(&tree).chain(&tree.folders) {
                             let menu = group.menu(None, |_| None);
                             let layout = crate::xp_cascade::layout(&fonts, &menu, 600);

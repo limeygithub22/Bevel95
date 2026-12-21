@@ -182,7 +182,7 @@ pub fn commands() -> Vec<Command> {
     // (Vista among them, also while the menus do not offer it yet: `theme::VISTA_OFFERED`)
     // Windows 3.1 first once it is offered (`theme::WIN31_OFFERED`, since 2026-12-10).
     let looks: &[(crate::theme::Era, BarStyle)] =
-        if crate::theme::WIN31_OFFERED { &crate::theme::ALL_SEVEN_LOOKS } else { &crate::theme::EVERY_LOOK };
+        if crate::theme::WIN31_OFFERED { &crate::theme::ALL_EIGHT_LOOKS } else { &crate::theme::EVERY_LOOK };
     for &(era, style) in looks {
         let (words, key) = match style {
             BarStyle::Classic => (LOOK_WORDS, era.setting()),
@@ -537,6 +537,7 @@ mod tests {
                 "Windows 98 look",
                 "Windows 2000 look",
                 "Windows XP look",
+                "Windows XP Zune look",
                 "Windows Vista look",
                 "Windows 7 look",
                 "Size 1\u{d7}",
