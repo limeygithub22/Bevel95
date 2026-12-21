@@ -114,6 +114,9 @@ pub(crate) const ENTRIES: &[Entry] = &[
     zune_xp("xp/tree-glyph", include_bytes!("../assets/zune/tree-glyph.rgba")),
     // 186x21: shellstyle's bitmap 112, the task pane's box header.
     zune_xp("xp/taskpane-header", include_bytes!("../assets/zune/taskpane-header.rgba")),
+    // 21x92: the task pane's round button, 4 states of 23 (collapse, collapse hot, expand, expand
+    // hot), Zune's shellstyle bitmaps 100/104/102/106 (cream chevrons).
+    zune_xp("xp/taskpane-button", include_bytes!("../assets/zune/taskpane-button.rgba")),
     // The folder window's status bar: StatusBackground 68x15, StatusPane 3x15.
     zune_xp("xp/status-back", include_bytes!("../assets/zune/status-back.rgba")),
     zune_xp("xp/status-pane", include_bytes!("../assets/zune/status-pane.rgba")),

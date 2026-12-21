@@ -214,6 +214,15 @@ def main():
     save("tab-item", load(ms, "DEFAULT_TABITEM_BMP"))
     save("tree-glyph", load(ms, "DEFAULT_TREEEXPANDCOLLAPSE_BMP"))
     save("taskpane-header", load(sh, "112"))  # 186x21
+    # 21x92: the task pane's round button, 4 states of 23 (collapse, collapse hot, expand, expand
+    # hot). Zune's shellstyle bitmaps 100/104/102/106 are 21x21 chevrons; pad each to 23 high.
+    def pad_chevron(im):
+        out = Image.new("RGBA", (im.width, 23))
+        out.paste(im, (0, 1))
+        return out
+    save("taskpane-button", stack(
+        pad_chevron(load(sh, "100")), pad_chevron(load(sh, "104")),
+        pad_chevron(load(sh, "102")), pad_chevron(load(sh, "106"))))
     save("status-back", load(ms, "DEFAULT_STATUSBACKGROUND_BMP"))
     save("status-pane", load(ms, "DEFAULT_STATUSPANE_BMP"))
 
