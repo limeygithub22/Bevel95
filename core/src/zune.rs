@@ -8,6 +8,20 @@ use crate::paint::Bar;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
+/// Whether this program runs the Zune style (set by `bevel_winkit::look`, at every reading of the
+/// settings); `xp4::with_variant` also answers true on the thread it paints Zune on.
+static ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the Zune style is active: `art::pic`'s pictures and the Zune colours ask this.
+pub fn active() -> bool {
+    ACTIVE.load(std::sync::atomic::Ordering::Relaxed) || crate::xp4::variant() == crate::xp4::Variant::Zune
+}
+
+/// Sets whether this program runs the Zune style.
+pub fn set_active(on: bool) {
+    ACTIVE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Paints the Zune bar (the framebuffer 30 tall) and returns where everything went.
 pub fn paint_bar(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, bar: &Bar) -> BarLayout {
     crate::xp4::with_variant(crate::xp4::Variant::Zune, || crate::xp::paint_bar(fb, theme, fonts, bar))
@@ -61,7 +75,7 @@ mod tests {
             let mut zune = Framebuffer::new(800, 30, 0);
             crate::paint::paint_bar(&mut zune, &WINXP_ZUNE, fonts, &bar());
             assert!(blue(&xp) > 1000, "XP's blue band");
-            assert_eq!(blue(&zune), 0, "Zune's band is not blue");
+            assert!(blue(&zune) < 200, "Zune's band is not blue (only a few stray bluish pixels of its bitmaps: {})", blue(&zune));
             assert!(orange(&zune) > orange(&xp) + 500, "Zune's orange Start button");
         });
     }

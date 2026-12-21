@@ -106,7 +106,8 @@ fn over_fill(fb: &Framebuffer, cut: &Icon, native: &Icon, x: i32, y: i32) -> Ico
 /// The fill under the pointer (`HOT`, flat), recorded so that the UPSCALED way lays it in its 1x
 /// box times the size.
 fn hot_fill(fb: &mut Framebuffer, r: Rect) {
-    let one = Icon { width: 1, height: 1, pixels: vec![HOT] };
+    let color = if crate::zune::active() { ZUNE_HOT } else { HOT };
+    let one = Icon { width: 1, height: 1, pixels: vec![color] };
     crate::xp4::paint_part_as(crate::xp4::Master::MenuFill, fb, &one, 1, 0, (0, 0, 0, 0), r, false);
 }
 
@@ -207,8 +208,29 @@ const LOGOFF_H: i32 = 40;
 const RIGHT_W: i32 = 182;
 /// The fill under the pointer (the survey's guess: XP's highlight color).
 pub const HOT: u32 = rgb(0x316AC5);
+/// Zune's own highlight: the orange of its Start button and highlights.
+pub const ZUNE_HOT: u32 = rgb(0xE07A2A);
 const LEFT_TEXT: u32 = rgb(0x373738);
 const RIGHT_TEXT: u32 = rgb(0x0A246A);
+
+/// The left column's letters: XP's dark on blue; Zune's white on its dark panel (the Zune theme's
+/// own StartPanel.ProgList TextColor 255 255 255).
+fn left_text() -> u32 {
+    if crate::zune::active() {
+        rgb(0xFFFFFF)
+    } else {
+        LEFT_TEXT
+    }
+}
+
+/// The right column's letters: XP's dark blue; Zune's white (StartPanel.PlacesList).
+fn right_text() -> u32 {
+    if crate::zune::active() {
+        rgb(0xFFFFFF)
+    } else {
+        RIGHT_TEXT
+    }
+}
 /// The bottom band's two buttons (their pictures are part of the band's): Log Off and Turn Off.
 const LOG_OFF: Rect = Rect::new(170, BOTTOM_Y + 7, 72, 28);
 const TURN_OFF: Rect = Rect::new(245, BOTTOM_Y + 7, 130, 28);
@@ -440,6 +462,8 @@ const NAME_SHADOW: u32 = 0x09_428B;
 /// look's letters). A longer name ends in "..." at the band's right edge.
 fn paint_name(fb: &mut Framebuffer, user: &str) {
     let font = crate::text::xp_user_name();
+    // Zune's own text shadow (the Zune theme's StartPanel.UserPane textshadowcolor 35 24 20).
+    let name_shadow = if crate::zune::active() { 0x23_1814 } else { NAME_SHADOW };
     let name = font.elide(user, fb.width - NAME_X);
     // The letters' ink, 2 pixels in from the mask's corner.
     let (w, h) = (font.measure(&name) + 8, font.height + 4);
@@ -461,7 +485,7 @@ fn paint_name(fb: &mut Framebuffer, user: &str) {
             }
             let back = fb.get(x, y);
             let ch = |k: u32| {
-                let (s, b) = ((NAME_SHADOW >> k) & 0xFF, (back >> k) & 0xFF);
+                let (s, b) = ((name_shadow >> k) & 0xFF, (back >> k) & 0xFF);
                 let s = if s <= 128 { s + 1 } else { s };
                 (s * a + b * (255 - a)).div_ceil(255).min(255) << k
             };
@@ -528,7 +552,7 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
                     fb.draw_icon(icon, r.x + 6, r.y + 4);
                 }
                 let font = if entry.bold { fonts.bold } else { fonts.regular };
-                let color = if hot { rgb(0xFFFFFF) } else { LEFT_TEXT };
+                let color = if hot { rgb(0xFFFFFF) } else { left_text() };
                 font.draw_label(fb, (r.x + 44, r.y + 15 + 8 - font.ascent), &entry.label, r.w - 48, color, keys);
             }
             Item::AllPrograms => {
@@ -544,7 +568,8 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
                 }
                 let w = fonts.bold.measure_label(&entry.label);
                 let arrow = all_programs_arrow(r, w);
-                text(fb, fonts.bold, arrow.x - 6 - w, r.y + 13, &entry.label, if filled { rgb(0xFFFFFF) } else { LEFT_TEXT }, keys);
+                let label_color = if filled || crate::zune::active() { rgb(0xFFFFFF) } else { LEFT_TEXT };
+                text(fb, fonts.bold, arrow.x - 6 - w, r.y + 13, &entry.label, label_color, keys);
                 let state = i32::from(hot || filled);
                 crate::xp4::paint_part_as(crate::xp4::Master::MenuMoreArrow, fb, &pic(MORE_ARROW_PIC, 16), 2, state, (0, 0, 0, 0), arrow, false);
             }
@@ -556,14 +581,17 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
                 // both states.
                 let (ix, iy) = (r.x + 7, r.y + 3);
                 let mut p = part(&pic(RIGHT_ICONS_PIC, 24), icon, 24);
-                if hot {
+                if crate::zune::active() {
+                    // Zune's column is dark: XP's own icon with its alpha, no cut to take out.
+                    p = crate::xp4::menu_icon(icon as u8, 24);
+                } else if hot {
                     p = over_fill(fb, &p, &crate::xp4::menu_icon(icon as u8, 24), ix, iy);
                 }
                 let color = if hot {
                     hot_fill(fb, right_fill(r));
                     rgb(0xFFFFFF)
                 } else {
-                    RIGHT_TEXT
+                    right_text()
                 };
                 lay_icon(fb, &p, crate::xp4::Master::MenuIcon(icon as u8), ix, iy);
                 let font = if bold { fonts.bold } else { fonts.regular };

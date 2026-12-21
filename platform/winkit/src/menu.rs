@@ -158,7 +158,7 @@ pub struct Ended {
 /// windows, 2026-11-30); the bar's own right-click menus are not drawn here.
 fn menus_look(look: &Look) -> Look {
     if matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) && !look.theme.popup.flat {
-        Look { theme: &bevel_core::theme::WINXP_MENUS, ..look.clone() }
+        Look { theme: bevel_core::theme::menus_for(look.theme.bar_style), ..look.clone() }
     } else {
         look.clone()
     }

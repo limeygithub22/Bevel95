@@ -46,8 +46,8 @@ const TRAY_PIC: art::Pic = art::pic_exactly::<{ 110 * 28 * 4 }>("xp/tray", Look:
 const CHEVRON_PIC: art::Pic = art::pic_exactly::<{ 19 * 120 * 4 }>("xp/tray-chevron", Look::WinXp);
 
 /// Zune's 1x masters (bevel-art `zune/...`), the same shapes recoloured for the Zune bar style.
-const Z_TASKBAR_PIC: art::Pic = art::pic_exactly::<{ 50 * 28 * 4 }>("zune/taskbar", Look::WinXp);
-const Z_START_PIC: art::Pic = art::pic_exactly::<{ 99 * 99 * 4 }>("zune/start-button", Look::WinXp);
+const Z_TASKBAR_PIC: art::Pic = art::pic_exactly::<{ 50 * 30 * 4 }>("zune/taskbar", Look::WinXp);
+const Z_START_PIC: art::Pic = art::pic_exactly::<{ 99 * 90 * 4 }>("zune/start-button", Look::WinXp);
 const Z_WORD_PIC: art::Pic = art::pic_exactly::<{ 72 * 90 * 4 }>("zune/start-word", Look::WinXp);
 const Z_TASK_PIC: art::Pic = art::pic_exactly::<{ 26 * 168 * 4 }>("zune/task-button", Look::WinXp);
 const Z_FLASH_PIC: art::Pic = art::pic_exactly::<{ 26 * 28 * 4 }>("zune/task-flash", Look::WinXp);

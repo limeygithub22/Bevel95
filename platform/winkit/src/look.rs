@@ -110,8 +110,9 @@ fn for_settings(settings: &config::Config, scale: Scale) -> Look {
     bevel_core::aero_controls::set_upscaled(settings.seven_upscaled);
     bevel_core::aero_controls::set_vista_upscaled(settings.vista_upscaled);
     bevel_core::aero_controls::set_smooth_letters(settings.seven_smooth_letters, settings.vista_smooth_letters);
+    bevel_core::zune::set_active(settings.bar_style == theme::BarStyle::Zune);
     let look = for_look(settings.era, settings.colors, scale);
-    if xp_frame(settings.bar_style) { Look { theme: &theme::WINXP_DIALOGS, ..look } } else { look }
+    if xp_frame(settings.bar_style) { Look { theme: theme::windows_dialogs(settings.bar_style), ..look } } else { look }
 }
 
 /// Whether windows get XP's frame under the bar style `style`: under XP's, when the shared art
@@ -210,15 +211,17 @@ pub fn programs_shown() -> bevel_core::programs::Shown {
 /// colors Bevel95 is set to).
 pub fn for_era(era: Era, scale: Scale) -> Look {
     let settings = settings();
+    bevel_core::zune::set_active(settings.bar_style == theme::BarStyle::Zune);
     let look = for_look(era, settings.colors, scale);
-    // The 2000 look under XP's bar style: XP's frame (XP folder windows).
-    if era == Era::Win2000 && xp_frame(settings.bar_style) { Look { theme: &theme::WINXP_DIALOGS, ..look } } else { look }
+    // The 2000 look under XP's bar style: XP's frame (XP folder windows), Zune's under Zune.
+    if era == Era::Win2000 && xp_frame(settings.bar_style) { Look { theme: theme::windows_dialogs(settings.bar_style), ..look } } else { look }
 }
 
 /// `for_look` with the bar's style: the 2000 look under XP's style gets XP's frame (XP folder windows).
 pub fn for_look_in(era: Era, depth: Depth, scale: Scale, style: theme::BarStyle) -> Look {
+    bevel_core::zune::set_active(style == theme::BarStyle::Zune);
     let look = for_look(era, depth, scale);
-    if era == Era::Win2000 && xp_frame(style) { Look { theme: &theme::WINXP_DIALOGS, ..look } } else { look }
+    if era == Era::Win2000 && xp_frame(style) { Look { theme: theme::windows_dialogs(style), ..look } } else { look }
 }
 
 /// The stored letters and theme of `era` in `depth` colors at `scale`. Nothing here asks Windows:

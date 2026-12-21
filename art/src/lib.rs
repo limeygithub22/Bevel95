@@ -75,6 +75,10 @@ pub enum Look {
     /// Windows 3.1 (2026-12-10): its own pictures from the 3.1 Reference PC made from the person's
     /// own disks (`win31.rs`), all of them 16-color drawings.
     Win31,
+    /// Windows XP's Zune visual style (2026-12-21): Zune's own pictures of the things XP's
+    /// `WinXp` names hold, under the same names (`zune.rs`). `core::art` looks them up beside
+    /// `WinXp`'s and draws them while the Zune style is active.
+    WinXpZune,
 }
 
 /// The screen it was taken from: True Color, or that Windows on a 16-color or 256-color screen.
@@ -134,6 +138,8 @@ pub struct Entry {
 
 /// Every group of pictures.
 const GROUPS: &[&[Entry]] = &[
+    // First, so that `zune_place` looks only through this one short group.
+    zune::ENTRIES,
     assets::ENTRIES,
     start::ENTRIES,
     banner::ENTRIES,
@@ -165,7 +171,6 @@ const GROUPS: &[&[Entry]] = &[
     colors256::ENTRIES,
     xp::ENTRIES,
     xp_kinds::ENTRIES,
-    zune::ENTRIES,
     zune4::ENTRIES,
     xp_window::ENTRIES,
     seven::ENTRIES,
@@ -313,6 +318,25 @@ pub const fn file_place(what: &str, look: Look, depth: Depth) -> Option<(usize, 
             i += 1;
         }
         g += 1;
+    }
+    None
+}
+
+/// The place in the art file of the Zune counterpart (`Look::WinXpZune`) of the picture `what`:
+/// looked up in the first group only (`zune::ENTRIES`, `GROUPS[0]`), which is short, so that
+/// `core::art::pic_at` costs little while the core is built.
+pub const fn zune_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
+    let group = GROUPS[0];
+    let mut i = 0;
+    while i < group.len() {
+        let e = &group[i];
+        if e.depth as u8 == depth as u8 && same(e.what, what) && answers(e.looks, Look::WinXpZune) {
+            return match e.art {
+                Art::Bytes(b) if PLACES[i] != NOT_IN_FILE => Some((PLACES[i] as usize, b.len())),
+                _ => None,
+            };
+        }
+        i += 1;
     }
     None
 }

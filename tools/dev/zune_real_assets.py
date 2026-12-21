@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Builds the Zune art masters (art/assets/zune/*.rgba) from the real Zune desktop theme.
+
+Source: the Zune theme files `Zune.msstyles` and `Shell/NormalColor/ShellStyle.dll` of
+https://github.com/listumps/wine_themes (folder `Zune`), Microsoft's Windows XP Zune visual
+style. Run it with a checkout of that folder:
+
+    python tools/dev/zune_real_assets.py /path/to/wine_themes/Zune
+
+It needs `pefile` and `pillow`. The bitmaps inside those files are the theme's own (96 DPI,
+1x); this script unpacks them, makes their key colours (magenta, pure red) and their own
+alpha straight RGBA, fits them into the shapes Bevel95's paint path expects (the same shapes
+as the XP Luna masters in art/assets/xp) and writes one `.rgba` file per picture.
+
+The outputs:
+- the bar's masters (`taskbar.rgba`, `start-button.rgba`, ...), used by `core::xp` for the
+  Zune bar (`zune/...` keys in art/src/zune.rs);
+- the rest (`luna-frame-caption.rgba`, `menu-band.rgba`, ...), registered in art/src/zune.rs
+  under the SAME names as XP's (`xp/...`) but for `Look::WinXpZune`: `core` looks them up
+  through `art::pic` and picks them while the Zune style is active.
+"""
+import os
+import stat
+import struct
+import sys
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+XP = os.path.join(ROOT, "art", "assets", "xp")
+XP4 = os.path.join(ROOT, "art", "assets", "xp4")
+ZUNE = os.path.join(ROOT, "art", "assets", "zune")
+
+
+def pe_resources(path):
+    """Every resource of a PE file: {(type, name): bytes} (names as the 8-bit pair strings)."""
+    import pefile
+
+    pe = pefile.PE(path)
+    out = {}
+
+    def name_of(e):
+        return e.name.string.decode("latin1") if e.name else str(e.struct.Id)
+
+    def walk(entries, path):
+        for e in entries:
+            n = name_of(e)
+            if hasattr(e, "directory"):
+                walk(e.directory.entries, path + [n])
+            else:
+                out[tuple(path + [n])] = pe.get_data(e.data.struct.OffsetToData, e.data.struct.Size)
+
+    walk(pe.DIRECTORY_ENTRY_RESOURCE.entries, [])
+    return out
+
+
+def dib_image(data):
+    """A DIB (BITMAPINFOHEADER...) as straight RGBA; key colours magenta and pure red are see-through."""
+    hsize, w, h, planes, bpp, comp, imgsize, _, _, used, _ = struct.unpack("<IiiHHIIiiII", data[:40])
+    pal_off = hsize
+    if bpp <= 8:
+        nclr = used or (1 << bpp)
+        pal = data[pal_off : pal_off + nclr * 4]
+        off = pal_off + nclr * 4
+    else:
+        pal = b""
+        off = 40 if comp == 3 else pal_off
+    bottom_up = h > 0
+    h = abs(h)
+    stride = ((w * bpp + 31) // 32) * 4
+    raw = data[off : off + stride * h]
+    im = Image.new("RGBA", (w, h))
+    px = im.load()
+    has_alpha = bpp == 32 and any(raw[i] != 0 for i in range(3, len(raw), 4))
+    for y in range(h):
+        sy = h - 1 - y if bottom_up else y
+        row = raw[sy * stride : (sy + 1) * stride]
+        for x in range(w):
+            if bpp == 32:
+                b, g, r, a = row[x * 4 : x * 4 + 4]
+                if not has_alpha:
+                    a = 255
+            elif bpp == 24:
+                b, g, r = row[x * 3 : x * 3 + 3]
+                a = 255
+            elif bpp == 8:
+                b, g, r = pal[row[x] * 4 : row[x] * 4 + 3]
+                a = 255
+            elif bpp == 4:
+                i = (row[x // 2] >> (4 if x % 2 else 0)) & 15
+                b, g, r = pal[i * 4 : i * 4 + 3]
+                a = 255
+            else:
+                i = (row[x // 8] >> (7 - x % 8)) & 1
+                b, g, r = pal[i * 4 : i * 4 + 3]
+                a = 255
+            if (r, g, b) in ((255, 0, 255), (255, 0, 0)):
+                px[x, y] = (0, 0, 0, 0)
+            else:
+                px[x, y] = (r, g, b, a)
+    return im
+
+
+def load(images, name):
+    for key, data in images.items():
+        if key[-2] == name and key[0] == "2":
+            return dib_image(data)
+    raise KeyError(name)
+
+
+def stack(*parts):
+    w = parts[0].width
+    h = sum(p.height for p in parts)
+    out = Image.new("RGBA", (w, h))
+    y = 0
+    for p in parts:
+        out.paste(p, (0, y))
+        y += p.height
+    return out
+
+
+def crop_center(im, w, h):
+    out = Image.new("RGBA", (w, h))
+    out.paste(im, (-((im.width - w) // 2), -((im.height - h) // 2)))
+    return out
+
+
+def rgba_file(path, w, h):
+    """A Bevel95 .rgba master (straight RGBA bytes)."""
+    data = open(path, "rb").read()
+    return Image.frombytes("RGBA", (w, h), data)
+
+
+def save(name, im):
+    path = os.path.join(ZUNE, name + ".rgba")
+    if im.mode != "RGBA":
+        im = im.convert("RGBA")
+    with open(path, "wb") as f:
+        f.write(im.tobytes())
+    print(f"{name:28s} {im.width}x{im.height} {os.path.getsize(path)} bytes")
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    src = sys.argv[1]
+    ms = pe_resources(os.path.join(src, "Zune.msstyles"))
+    sh = pe_resources(os.path.join(src, "Shell", "NormalColor", "ShellStyle.dll"))
+    os.makedirs(ZUNE, exist_ok=True)
+
+    # ---- The bar's own masters (zune/... keys) ----
+    save("taskbar", load(ms, "DEFAULT_TASKBARBACKGROUND_BMP"))  # 50x30
+    save("start-button", load(ms, "DEFAULT_STARTBUTTON_BMP"))  # 99x90, 3 states of 30
+    # The flag and "start" word: XP's own cut, whose background is already see-through.
+    save("start-word", rgba_file(os.path.join(XP, "start-word.rgba"), 72, 90))
+    save("task-button", load(ms, "DEFAULT_TASKBANDBUTTON_BMP"))  # 26x168, 6 states of 28
+    save("task-flash", load(ms, "DEFAULT_TASKBANDFLASHBUTTON_BMP"))  # 26x28
+    save("tray", load(ms, "DEFAULT_TASKBARTRAY_BMP"))  # 110x28
+    save("tray-chevron", stack(load(ms, "DEFAULT_TRAYCHEVRONHORIZONTAL_BMP"), load(ms, "DEFAULT_TRAYCHEVRONHORIZONTALOPEN_BMP")))  # 19x120
+    save("quick-button", load(ms, "DEFAULT_TASKBANDBUTTONNOEDGE_BMP"))  # 13x168
+    save("quick-chevron", load(ms, "DEFAULT_TASKBARCHEVRON_BMP"))  # 8x72
+
+    # ---- The window frame, the controls, the scroll bars (xp/... names, Look::WinXpZune) ----
+    save("luna-frame-caption", load(ms, "DEFAULT_FRAMECAPTION_BMP"))
+    save("luna-frame-maximized", load(ms, "DEFAULT_FRAMEMAXIMIZED_BMP"))
+    left = load(ms, "DEFAULT_FRAMELEFT_BMP")  # 4x62: fit XP's 5-wide shape (columns 0, 1, 1, 2, 3)
+    px = left.load()
+    five = Image.new("RGBA", (5, left.height))
+    for y in range(left.height):
+        for x, sx in enumerate([0, 1, 1, 2, 3]):
+            five.putpixel((x, y), px[sx, y])
+    save("luna-frame-left", five)
+    save("luna-frame-right", load(ms, "DEFAULT_FRAMERIGHT_BMP"))
+    save("luna-frame-bottom", load(ms, "DEFAULT_FRAMEBOTTOM_BMP"))
+    save("luna-caption-button", load(ms, "DEFAULT_CAPTIONBUTTON_BMP"))
+    save("luna-close-button", load(ms, "DEFAULT_CLOSEBUTTON_BMP"))
+    save("luna-glyph-minimize", load(ms, "DEFAULT_MINIMIZEGLYPH_BMP"))
+    save("luna-glyph-maximize", load(ms, "DEFAULT_MAXIMIZEGLYPH_BMP"))
+    save("luna-glyph-restore", load(ms, "DEFAULT_RESTOREGLYPH_BMP"))
+    save("luna-glyph-close", load(ms, "DEFAULT_CLOSEGLYPH_BMP"))
+    save("luna-glyph-help", load(ms, "DEFAULT_HELPGLYPH_BMP"))
+    save("luna-push-button", load(ms, "DEFAULT_BUTTON_BMP"))
+    save("luna-check-box", load(ms, "DEFAULT_CHECKBOX13_BMP"))
+    save("luna-radio-button", load(ms, "DEFAULT_RADIOBUTTON13_BMP"))
+    save("luna-group-box", load(ms, "DEFAULT_GROUPBOX_BMP"))
+    save("luna-combo-button", load(ms, "DEFAULT_COMBOBUTTON_BMP"))
+    save("luna-combo-glyph", load(ms, "DEFAULT_COMBOBUTTONGLYPH_BMP"))
+    save("luna-tab-pane", load(ms, "DEFAULT_TABPANEEDGE_BMP"))
+    save("luna-tab-body", load(ms, "DEFAULT_TABBACKGROUND_BMP"))
+    save("luna-spin-up", load(ms, "DEFAULT_SPINBUTTONBACKGROUNDUP_BMP"))
+    save("luna-spin-down", load(ms, "DEFAULT_SPINBUTTONBACKGROUNDDOWN_BMP"))
+    save("luna-spin-up-glyph", load(ms, "DEFAULT_SPINUPGLYPH_BMP"))
+    save("luna-spin-down-glyph", load(ms, "DEFAULT_SPINDOWNGLYPH_BMP"))
+    save("scroll-arrows", load(ms, "DEFAULT_SCROLLARROWS_BMP"))
+    save("scroll-glyphs", load(ms, "DEFAULT_SCROLLARROWGLYPHS_BMP"))
+    save("scroll-thumb-v", load(ms, "DEFAULT_SCROLLTHUMBVERTICAL_BMP"))
+    save("scroll-thumb-h", load(ms, "DEFAULT_SCROLLTHUMBHORIZONTAL_BMP"))
+    save("scroll-gripper-v", load(ms, "DEFAULT_SCROLLTHUMBGRIPPERVERTICAL_BMP"))
+    save("scroll-gripper-h", load(ms, "DEFAULT_SCROLLTHUMBGRIPPERHORIZONTAL_BMP"))
+    save("scroll-track-v", load(ms, "DEFAULT_SCROLLSHAFTVERTICAL_BMP"))
+    save("scroll-track-h", load(ms, "DEFAULT_SCROLLSHAFTHORIZONTAL_BMP"))
+
+    # ---- The folder window ----
+    save("folder-rebar", load(ms, "DEFAULT_TOOLBARBACKGROUND_BMP"))
+    save("folder-button", load(ms, "DEFAULT_TOOLBARBUTTONS_BMP"))
+    save("folder-split", load(ms, "DEFAULT_TOOLBARBUTTONSSPLIT_BMP"))
+    save("folder-split-dropdown", load(ms, "DEFAULT_TOOLBARBUTTONSSPLITDROPDOWN_BMP"))
+    save("folder-split-glyph", load(ms, "DEFAULT_TOOLBARBUTTONSSPLITDROPDOWNGLYPH_BMP"))
+    save("folder-combo-button", load(ms, "DEFAULT_COMBOBUTTON_BMP"))
+    save("folder-combo-glyph", load(ms, "DEFAULT_COMBOBUTTONGLYPH_BMP"))
+    header = load(ms, "DEFAULT_LISTVIEWHEADER_BMP")  # 18x90, 5 states: XP's 3 cut from the first 3
+    save("folder-header-item", header.crop((0, 0, 18, 54)))
+    save("folder-header-back", load(ms, "DEFAULT_LISTVIEWHEADERBACKGROUND_BMP"))
+    save("tab-item", load(ms, "DEFAULT_TABITEM_BMP"))
+    save("tree-glyph", load(ms, "DEFAULT_TREEEXPANDCOLLAPSE_BMP"))
+    save("taskpane-header", load(sh, "112"))  # 186x21
+    save("status-back", load(ms, "DEFAULT_STATUSBACKGROUND_BMP"))
+    save("status-pane", load(ms, "DEFAULT_STATUSPANE_BMP"))
+
+    # ---- The Start menu ----
+    save("menu-band", load(ms, "DEFAULT_STARTUSERPANEL_BMP"))
+    save("menu-left", load(ms, "DEFAULT_STARTPANELMFUBACKGROUND_BMP"))
+    save("menu-right", load(ms, "DEFAULT_STARTPANELPLACESBACKGROUND_BMP"))
+    save("menu-logoff", load(ms, "DEFAULT_STARTPANELLOGOFFBACKGROUND_BMP"))
+    save("menu-logoff-buttons", stack(load(ms, "DEFAULT_STARTPANELLOGOFFBUTTONS_BMP"), load(ms, "DEFAULT_STARTPANELLOGOFFBUTTONSHOT_BMP")))
+    save("menu-user-frame", load(ms, "DEFAULT_USERTILEBACKGROUND_BMP"))
+    save("menu-more", crop_center(load(ms, "DEFAULT_STARTPANELMOREPROGBACKGROUND_BMP"), 4, 2))
+    save("menu-more-arrow", stack(load(ms, "DEFAULT_STARTPANELMOREPROGARROW_BMP"), load(ms, "DEFAULT_STARTPANELMOREPROGARROWHOT_BMP")))
+    save("menu-separator-left", crop_center(load(ms, "DEFAULT_STARTPROGRAMSSEPARATOR_BMP"), 160, 2))
+    save("menu-separator-right", crop_center(load(ms, "DEFAULT_STARTPLACESSEPARATOR_BMP"), 134, 2))
+    save("menu-group", load(ms, "DEFAULT_STARTGROUPBACKGROUND_BMP"))
+    save("menu-group-button", load(ms, "DEFAULT_STARTGROUPTOOLBARBUTTON_BMP"))
+    save("menu-group-separator", load(ms, "DEFAULT_STARTGROUPSEPERATOR_BMP"))
+    # XP's folder picture is a cut on white; Zune's gets XP's own folder icon with its alpha.
+    save("menu-group-folder", rgba_file(os.path.join(XP4, "icons", "folder-16.rgba"), 16, 16))
+
+
+if __name__ == "__main__":
+    main()

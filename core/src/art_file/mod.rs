@@ -108,8 +108,13 @@ pub fn check_for(data: &[u8], expected: &Expected) -> Result<Facts, Problem> {
 pub const BUILT_IN: bool = cfg!(feature = "builtin-art");
 
 /// A picture kept as a file's bytes: inside the program, or in the art file by its place there.
+/// An XP picture also carries its Zune counterpart (the same name for `Look::WinXpZune`), drawn
+/// instead while the Zune style is active (`crate::zune::active`).
 #[derive(Clone, Copy, Debug)]
-pub struct Pic(Kept);
+pub struct Pic {
+    main: Kept,
+    zune: Option<Kept>,
+}
 
 #[derive(Clone, Copy, Debug)]
 enum Kept {
@@ -118,31 +123,50 @@ enum Kept {
     File(usize, usize),
 }
 
-impl Pic {
-    /// A picture kept inside the program (for the core's lookups, `art::pic`).
-    pub const fn here(bytes: &'static [u8]) -> Pic {
-        Pic(Kept::Here(bytes))
-    }
-
-    /// The picture at `place` in the art file, `len` bytes long (for the core's lookups).
-    pub const fn in_file(place: usize, len: usize) -> Pic {
-        Pic(Kept::File(place, len))
-    }
-
-    /// Its bytes (from the art file read at the start, for one of the file's).
-    pub fn bytes(self) -> &'static [u8] {
-        match self.0 {
+impl Kept {
+    fn bytes(self) -> &'static [u8] {
+        match self {
             Kept::Here(b) => b,
             Kept::File(place, _) => pictures()[place],
         }
     }
 
-    /// Its length, known while the program is built.
-    pub const fn len(self) -> usize {
-        match self.0 {
+    const fn len(self) -> usize {
+        match self {
             Kept::Here(b) => b.len(),
             Kept::File(_, len) => len,
         }
+    }
+}
+
+impl Pic {
+    /// A picture kept inside the program (for the core's lookups, `art::pic`).
+    pub const fn here(bytes: &'static [u8]) -> Pic {
+        Pic { main: Kept::Here(bytes), zune: None }
+    }
+
+    /// The picture at `place` in the art file, `len` bytes long (for the core's lookups).
+    pub const fn in_file(place: usize, len: usize) -> Pic {
+        Pic { main: Kept::File(place, len), zune: None }
+    }
+
+    /// This picture with its Zune counterpart (same byte length, `art::pic_at` checks it).
+    pub const fn with_zune(self, zune: Pic) -> Pic {
+        Pic { main: self.main, zune: Some(zune.main) }
+    }
+
+    /// Its bytes (from the art file read at the start, for one of the file's); the Zune
+    /// counterpart's while the Zune style is active.
+    pub fn bytes(self) -> &'static [u8] {
+        match self.zune {
+            Some(z) if crate::zune::active() => z.bytes(),
+            _ => self.main.bytes(),
+        }
+    }
+
+    /// Its length, known while the program is built.
+    pub const fn len(self) -> usize {
+        self.main.len()
     }
 
     /// Whether it has no bytes (none has).

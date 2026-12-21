@@ -43,12 +43,26 @@ pub(crate) const fn pic(what: &str, look: Look) -> Pic {
     pic_at(what, look, Depth::TrueColor)
 }
 
-/// `pic` at `depth`.
+/// `pic` at `depth`, with its Zune counterpart when XP's picture has one (`Look::WinXpZune`, the
+/// same name in `art/src/zune.rs`): `core` draws that while the Zune style is active.
 pub(crate) const fn pic_at(what: &str, look: Look, depth: Depth) -> Pic {
-    match bevel_art::file_place(what, look, depth) {
+    let main = match bevel_art::file_place(what, look, depth) {
         Some((place, len)) => Pic::in_file(place, len),
         None => Pic::here(bytes_at(what, look, depth)),
+    };
+    if same_look(look, Look::WinXp) {
+        // Its Zune counterpart, the same name for `Look::WinXpZune` (one short group).
+        if let Some((place, len)) = bevel_art::zune_place(what, depth) {
+            if len == main.len() {
+                return main.with_zune(Pic::in_file(place, len));
+            }
+        }
     }
+    main
+}
+
+const fn same_look(a: Look, b: Look) -> bool {
+    a as u8 == b as u8
 }
 
 /// `pic` of a file that must be exactly `N` bytes long (checked while the program is built).

@@ -310,9 +310,29 @@ pub fn look_chosen(running: (Era, BarStyle), saved: BarStyle, chosen: (Era, BarS
 /// The theme Bevel95's own windows draw with when the bar draws with `bar`: under the XP style XP's
 /// dialog colours and Luna controls (`WINXP_DIALOGS`), else the bar's own.
 pub fn windows_theme(bar: &'static Theme) -> &'static Theme {
-        if matches!(bar.bar_style, BarStyle::Xp | BarStyle::Zune) {
-        &WINXP_DIALOGS
-    } else { bar }
+    if matches!(bar.bar_style, BarStyle::Xp | BarStyle::Zune) {
+        windows_dialogs(bar.bar_style)
+    } else {
+        bar
+    }
+}
+
+/// The theme Bevel95's own windows draw with for the XP bar style `style`: XP's Luna dialogs, or
+/// Zune's own (its dark frame, its orange highlights; the real Zune desktop theme's pictures come
+/// from `Look::WinXp`, see `core::art` and `art/src/zune.rs`).
+pub fn windows_dialogs(style: BarStyle) -> &'static Theme {
+    match style {
+        BarStyle::Zune => &WINXP_ZUNE_DIALOGS,
+        _ => &WINXP_DIALOGS,
+    }
+}
+
+/// The menus of Bevel95's windows for the bar style `style`: XP's flat menus, or Zune's.
+pub fn menus_for(style: BarStyle) -> &'static Theme {
+    match style {
+        BarStyle::Zune => &WINXP_ZUNE_MENUS,
+        _ => &WINXP_MENUS,
+    }
 }
 
 /// The theme the bar draws with: the look's in `depth` colors, or XP's (always True Color).
@@ -988,6 +1008,37 @@ pub const WINXP_DIALOGS: Theme = Theme {
         ..WINXP_MENUS.colors
     },
     ..WINXP_MENUS
+};
+
+/// Zune's own flat menus: Zune's orange highlight (sampled from the Zune theme's own art) with
+/// white letters; the rest as XP's.
+pub const WINXP_ZUNE_MENUS: Theme = Theme {
+    slug: "winxpzune",
+    bar_style: BarStyle::Zune,
+    colors: Colors { menu_highlight: rgb(0xE07A2A), menu_highlight_text: rgb(0xFFFFFF), ..WINXP_MENUS.colors },
+    ..WINXP_MENUS
+};
+
+/// XP's folder window's file area under Zune: the selection orange with white letters.
+pub const WINXP_ZUNE_FILES: Theme = Theme { colors: Colors { face: rgb(0xECE9D8), ..WINXP_ZUNE_MENUS.colors }, ..WINXP_ZUNE_MENUS };
+
+/// Bevel95's windows under the Zune style: the same dialog face as XP's and Zune's own pictures
+/// for every Luna part (`art/src/zune.rs`), with Zune's highlights.
+pub const WINXP_ZUNE_DIALOGS: Theme = Theme {
+    slug: "winxpzune",
+    bar_style: BarStyle::Zune,
+    colors: Colors {
+        face: rgb(0xECE9D8),
+        light: rgb(0xF1EFE2),
+        highlight: rgb(0xFFFFFF),
+        shadow: rgb(0xACA899),
+        dark_shadow: rgb(0x716F64),
+        etch: rgb(0xECE9D8),
+        luna: true,
+        aero: false,
+        ..WINXP_ZUNE_MENUS.colors
+    },
+    ..WINXP_ZUNE_MENUS
 };
 
 /// Windows 7 Basic's taskbar (brief 114; `seven`, `seven_bar`): the 2000 look for everything else,

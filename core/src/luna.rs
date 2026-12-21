@@ -39,6 +39,24 @@ pub const SHADOW: u32 = 0xFF0A_1883;
 pub const TEXT: u32 = 0xFFFF_FFFF;
 pub const TEXT_BEHIND: u32 = 0xFFD8_E4F8;
 
+/// The title's shadow: XP's blue; Zune's dark on its dark frame.
+fn shadow_color() -> u32 {
+    if crate::zune::active() {
+        0xFF1A_1A1A
+    } else {
+        SHADOW
+    }
+}
+
+/// An inactive title's letters: XP's pale blue; Zune's pale grey.
+fn behind_color() -> u32 {
+    if crate::zune::active() {
+        0xFFD8_D8D8
+    } else {
+        TEXT_BEHIND
+    }
+}
+
 /// The kind of frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -414,7 +432,7 @@ fn paint_menu_bar(fb: &mut Framebuffer, kind: Kind, bar: &MenuBar, font: &crate:
         let lit = *look != crate::window::TitleLook::Plain;
         let r = Rect::new(r.x, top, r.w, MENU_BAR_H);
         if lit {
-            fb.fill(r, MENU_HOT);
+            fb.fill(r, if crate::zune::active() { 0xFFE0_7A2A } else { MENU_HOT });
         }
         let color = if lit { 0xFFFF_FFFF } else if bar.active { 0xFF00_0000 } else { MENU_BEHIND };
         font.draw_label(fb, (r.x + 6, r.y + 2), label, i32::MAX, color, bar.show_keys);
@@ -484,10 +502,10 @@ fn paint_kind(fb: &mut Framebuffer, rec: &Record, hot: Option<TitleButton>) -> V
     let title = font.elide(&rec.title, room.max(0));
     let y = f + TEXT_Y;
     if rec.active {
-        font.draw(fb, x + 1, y + 1, &title, SHADOW);
+        font.draw(fb, x + 1, y + 1, &title, shadow_color());
         font.draw(fb, x, y, &title, TEXT);
     } else {
-        font.draw(fb, x, y, &title, TEXT_BEHIND);
+        font.draw(fb, x, y, &title, behind_color());
     }
     for (b, r) in shown {
         let base = if !b.enabled {
