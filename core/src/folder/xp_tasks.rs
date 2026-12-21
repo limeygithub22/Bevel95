@@ -47,6 +47,15 @@ const BODY: u32 = 0xFFD6_DFF7;
 /// A title or a link, and under the pointer.
 const TEXT: u32 = 0xFF21_5DC6;
 const HOT: u32 = 0xFF42_8EFF;
+/// Zune's pane (its ShellStyle's `taskpane`, `sectionss`): the gradient 808080 to 454545,
+/// the boxes' F1EEE9, the titles FFEDC8 and under the pointer FFFFFF, the links 454545 and
+/// 808080 under the pointer.
+const ZUNE_TOP: (i32, i32, i32) = (128, 128, 128);
+const ZUNE_BOTTOM: (i32, i32, i32) = (69, 69, 69);
+const ZUNE_BODY: u32 = 0xFFF1_EEE9;
+const ZUNE_TITLE: u32 = 0xFFFF_EDC8;
+const ZUNE_TEXT: u32 = 0xFF45_4545;
+const ZUNE_HOT: u32 = 0xFF80_8080;
 /// A link with nothing to open (PROVISIONAL: XP greyed none; Luna's grey text).
 const GRAYED: u32 = 0xFFAC_A899;
 
@@ -571,10 +580,11 @@ fn task_bytes(name: &str) -> &'static [u8] {
 
 /// The gradient's colour on row `row` of `rows`.
 fn gradient(row: i32, rows: i32) -> u32 {
+    let (top, bottom) = if crate::zune::active() { (ZUNE_TOP, ZUNE_BOTTOM) } else { (TOP, BOTTOM) };
     let n = (rows - 1).max(1);
     let row = row.clamp(0, n);
     let mix = |a: i32, b: i32| ((a * (n - row) + b * row) / n) as u32;
-    0xFF00_0000 | mix(TOP.0, BOTTOM.0) << 16 | mix(TOP.1, BOTTOM.1) << 8 | mix(TOP.2, BOTTOM.2)
+    0xFF00_0000 | mix(top.0, bottom.0) << 16 | mix(top.1, bottom.1) << 8 | mix(top.2, bottom.2)
 }
 
 /// The pane's own scroll bar: the thumb's place and length, the arrow or page held down, the arrow
@@ -604,6 +614,9 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
         // Over the boxes' whole height while they are taller than the pane (the owner's XP).
         p.hline(1, row, r.w - 1, gradient(row + scroll, laid.height.max(r.h - 1)));
     }
+    let zune = crate::zune::active();
+    let (title_normal, title_hot) = if zune { (ZUNE_TITLE, WHITE) } else { (TEXT, HOT) };
+    let (body_fill, link_normal, link_hot) = if zune { (ZUNE_BODY, ZUNE_TEXT, ZUNE_HOT) } else { (BODY, TEXT, HOT) };
     let header = crate::luna::icon_of(HEADER, 186);
     let buttons = crate::luna::icon_of(BUTTONS, BUTTON_W);
     for b in &laid.boxes {
@@ -611,13 +624,13 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
         crate::luna::lay_part(&mut p, Part::TaskHeader, &header, 1, 0, (3, 1, 2, 0), h);
         let is_hot = hot == Some(Hit::Header(b.section));
         let title = bold.elide(b.section.title(), h.w - TITLE_X - BUTTON_RIGHT - 4);
-        bold.draw(&mut p, h.x + TITLE_X, h.y + TITLE_Y, &title, if is_hot { HOT } else { TEXT });
+        bold.draw(&mut p, h.x + TITLE_X, h.y + TITLE_Y, &title, if is_hot { title_hot } else { title_normal });
         let state = if b.open { 0 } else { 2 } + i32::from(is_hot);
         let at = (h.right() - BUTTON_RIGHT, h.y + 2);
         crate::luna::lay_icon_part(&mut p, Part::TaskButton, &buttons, 4, state, at.0, at.1);
         let Some(body) = b.body else { continue };
         let body = Rect::new(body.x, body.y - scroll, body.w, body.h);
-        p.fill(body, BODY);
+        p.fill(body, body_fill);
         p.vline(body.x, body.y, body.h, WHITE);
         p.vline(body.right() - 1, body.y, body.h, WHITE);
         p.hline(body.x, body.bottom() - 1, body.w, WHITE);
@@ -634,9 +647,9 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
             let color = if gray {
                 GRAYED
             } else if lit {
-                HOT
+                link_hot
             } else {
-                TEXT
+                link_normal
             };
             for (k, line) in l.lines.iter().enumerate() {
                 let ty = l.text.1 - scroll + k as i32 * LINE;

@@ -1343,8 +1343,9 @@ thread_local! {
 /// Setup's look: the copy's look, or under XP's style the 2000 look with XP's frame.
 #[cfg_attr(test, allow(dead_code))]
 fn setup_look(era: Era, depth: Depth, scale: bevel_core::scale::Scale) -> bevel_winkit::kit::Look {
-    match SETUP_STYLE.with(Cell::get) {
-        bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune => bevel_winkit::look::for_look_in(Era::Win2000, Depth::TrueColor, scale, bevel_core::theme::BarStyle::Xp),
+    let style = SETUP_STYLE.with(Cell::get);
+    match style {
+        bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune => bevel_winkit::look::for_look_in(Era::Win2000, Depth::TrueColor, scale, style),
         _ => bevel_winkit::look::for_look(era, depth, scale),
     }
 }

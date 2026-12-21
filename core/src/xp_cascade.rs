@@ -192,7 +192,8 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
         } else if let Some(icon) = &e.icon {
             fb.draw_icon(icon, r.x + ICON_X, r.y + ICON_Y);
         }
-        let color = if hot { TEXT_HOT } else { TEXT };
+        let zune_text = if crate::zune::active() { 0xFFFF_FFFF } else { TEXT };
+        let color = if hot { TEXT_HOT } else { zune_text };
         let font = fonts.regular;
         let y = r.y + CAP_Y + 8 - font.ascent;
         font.draw_label(fb, (r.x + TEXT_X, y), &e.label, i32::MAX, color, menu.show_keys);

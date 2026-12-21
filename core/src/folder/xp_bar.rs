@@ -28,7 +28,7 @@ use super::explorer::{AddressLook, Button, Chrome, State, Tool};
 use crate::art::Look;
 use crate::fb::{Framebuffer, Icon, Rect};
 use crate::text::{Font, Fonts};
-use crate::theme::Theme;
+use crate::theme::{Theme, rgb};
 
 /// The bands' heights and the two lines between them.
 pub const MENU_H: i32 = 22;
@@ -345,6 +345,7 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, ch: &Chrome, titles: &[&str], 
     lay(fb, Part::Throbber, 1, 0, (0, 0, 0, 0), Rect::new(t.x + FLAG_X, t.y, 22, 22));
     // The menu titles, cut off before the flag's line.
     let font = fonts.regular;
+    let hot_fill = if crate::zune::active() { rgb(0xE07A2A) } else { HOT };
     let mb = ch.menu_band;
     let mut band = Framebuffer::new((t.x - 1 - mb.x).max(0), mb.h, 0);
     band.blit_part(fb, Rect::new(mb.x, mb.y, band.width, band.height), 0, 0);
@@ -352,7 +353,7 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, ch: &Chrome, titles: &[&str], 
         let lit = s.chosen_title == Some(i) || s.hot_title == Some(i);
         let local = Rect::new(rect.x - mb.x, rect.y - mb.y, rect.w, rect.h);
         if lit {
-            band.fill(local, HOT);
+            band.fill(local, hot_fill);
         }
         let color = if lit { WHITE } else { BLACK };
         font.draw_label(&mut band, (local.x + TITLE_PAD, local.y + 3), label, i32::MAX, color, s.show_keys);
@@ -456,7 +457,7 @@ pub fn paint_address(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, ch: &Ch
     if let Some((s, e)) = a.selection.filter(|(s, e)| s != e) {
         let (s, e) = (s.min(e), s.max(e));
         let (x0, x1) = (sx + width(s), sx + width(e));
-        text.fill(Rect::new(x0, ty, x1 - x0, font.height), HOT);
+        text.fill(Rect::new(x0, ty, x1 - x0, font.height), if crate::zune::active() { rgb(0xE07A2A) } else { HOT });
         let chosen: String = a.text.chars().skip(s).take(e - s).collect();
         font.draw(&mut text, x0, ty, &chosen, WHITE);
     }

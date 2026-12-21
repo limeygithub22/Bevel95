@@ -1022,6 +1022,11 @@ pub const WINXP_ZUNE_MENUS: Theme = Theme {
 /// XP's folder window's file area under Zune: the selection orange with white letters.
 pub const WINXP_ZUNE_FILES: Theme = Theme { colors: Colors { face: rgb(0xECE9D8), ..WINXP_ZUNE_MENUS.colors }, ..WINXP_ZUNE_MENUS };
 
+/// An XP folder window's file area: Zune's orange selection under Zune, else XP's blue.
+pub fn files_theme() -> &'static Theme {
+    if crate::zune::active() { &WINXP_ZUNE_FILES } else { &WINXP_FILES }
+}
+
 /// Bevel95's windows under the Zune style: the same dialog face as XP's and Zune's own pictures
 /// for every Luna part (`art/src/zune.rs`), with Zune's highlights.
 pub const WINXP_ZUNE_DIALOGS: Theme = Theme {

@@ -793,7 +793,8 @@ fn paint_rows_xp(fb: &mut Framebuffer, theme: &Theme, font: &Font, era: Era, t: 
         let mut color = rgb(0x000000);
         if selected {
             let lit = t.drop_row.is_some() || focused;
-            rows.fill(Rect::new(text_x - 2, y, font.measure(&n.name) + 7, XP_ROW_H), if lit { XP_SELECTED } else { XP_FACE });
+            let chosen = if crate::zune::active() { rgb(0xE07A2A) } else { XP_SELECTED };
+            rows.fill(Rect::new(text_x - 2, y, font.measure(&n.name) + 7, XP_ROW_H), if lit { chosen } else { XP_FACE });
             if lit {
                 color = white;
             }

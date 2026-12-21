@@ -1205,6 +1205,8 @@ pub fn run() -> u32 {
     zones::set_clock(settings.clock_zone, settings.clock_dst);
     let theme = theme::bar_theme(settings.era, settings.colors, settings.bar_style);
     start_menu::set_xp_style(matches!(settings.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune));
+    // Zune's own pictures and colours (the Start menu, the bar's dialogs) are drawn in this process.
+    bevel_core::zune::set_active(settings.bar_style == theme::BarStyle::Zune);
     start_menu::set_win31(settings.bar_style == theme::BarStyle::Win31);
     start_menu::set_own_programs(!settings.bar_style.is_later());
     start_menu::set_xp_own_folders(settings.xp_folders_own);
@@ -6575,6 +6577,7 @@ fn set_era_saving(bar: HWND, era: Era, style: theme::BarStyle, save: bool) {
     crate::seven_store::set_later(style.is_later());
     crate::status::want_signal(style.is_seven_like());
     start_menu::set_xp_style(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune));
+    bevel_core::zune::set_active(style == theme::BarStyle::Zune);
     start_menu::set_win31(style == theme::BarStyle::Win31);
     start_menu::set_own_programs(!style.is_later());
     // Into XP or 7: the Start menu's large pictures asked for before it opens (brief 125).
