@@ -197,9 +197,12 @@ pub struct Op {
     pub variant: Variant,
 }
 
+/// The key a shrunk master is kept under: the master, its states and size, and the style.
+type ShrunkKey = (Master, i32, i32, i32, Variant);
+
 thread_local! {
     static RECORD: RefCell<Option<Vec<Op>>> = const { RefCell::new(None) };
-    static SHRUNK: RefCell<HashMap<(Master, i32, i32, i32, Variant), Icon>> = RefCell::new(HashMap::new());
+    static SHRUNK: RefCell<HashMap<ShrunkKey, Icon>> = RefCell::new(HashMap::new());
     static VARIANT: Cell<Variant> = const { Cell::new(Variant::Xp) };
 }
 

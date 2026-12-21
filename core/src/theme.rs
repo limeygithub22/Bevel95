@@ -230,9 +230,7 @@ pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 8] = [
 ];
 pub const LOOKS: &[(Era, BarStyle)] = if WIN31_OFFERED {
     &ALL_EIGHT_LOOKS
-} else if ZUNE_OFFERED && VISTA_OFFERED {
-    &EVERY_LOOK
-} else if VISTA_OFFERED {
+} else if ZUNE_OFFERED || VISTA_OFFERED {
     &EVERY_LOOK
 } else {
     &FIVE_LOOKS
