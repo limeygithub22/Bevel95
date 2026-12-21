@@ -52,10 +52,10 @@ pub(crate) const fn pic_at(what: &str, look: Look, depth: Depth) -> Pic {
     };
     if same_look(look, Look::WinXp) {
         // Its Zune counterpart, the same name for `Look::WinXpZune` (one short group).
-        if let Some((place, len)) = bevel_art::zune_place(what, depth) {
-            if len == main.len() {
-                return main.with_zune(Pic::in_file(place, len));
-            }
+        if let Some((place, len)) = bevel_art::zune_place(what, depth)
+            && len == main.len()
+        {
+            return main.with_zune(Pic::in_file(place, len));
         }
     }
     main
