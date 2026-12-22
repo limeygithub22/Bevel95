@@ -164,12 +164,8 @@ impl Pic {
     /// Its bytes (from the art file read at the start, for one of the file's); the Zune
     /// counterpart's while the Zune style is active.
     pub fn bytes(self) -> &'static [u8] {
-        if crate::zune::active() {
-            if let Some(z) = self.zune { return z.bytes(); }
-        }
-        if crate::plex::active() {
-            if let Some(p) = self.plex { return p.bytes(); }
-        }
+        if crate::zune::active() && let Some(z) = self.zune { return z.bytes(); }
+        if crate::plex::active() && let Some(p) = self.plex { return p.bytes(); }
         self.main.bytes()
     }
 

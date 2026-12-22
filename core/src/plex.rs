@@ -63,14 +63,6 @@ mod tests {
         }).count()
     }
 
-    /// How many pixels are Plex's orange (the Start button).
-    fn orange(fb: &Framebuffer) -> usize {
-        fb.pixels.iter().filter(|&&p| {
-            let (r, g, b) = channels(p);
-            r > 200 && (100..190).contains(&g) && b < 90
-        }).count()
-    }
-
     /// Plex draws its own masters (its own variant is recorded).
     #[test]
     fn plex_paints_with_its_own_masters() {
