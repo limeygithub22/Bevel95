@@ -615,8 +615,8 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
         p.hline(1, row, r.w - 1, gradient(row + scroll, laid.height.max(r.h - 1)));
     }
     let zune = crate::zune::active();
-    let (title_normal, title_hot) = if zune { (ZUNE_TITLE, WHITE) } else { (TEXT, HOT) };
-    let (body_fill, link_normal, link_hot) = if zune { (ZUNE_BODY, ZUNE_TEXT, ZUNE_HOT) } else { (BODY, TEXT, HOT) };
+    let (title_normal, title_hot) = if zune { (ZUNE_TITLE, WHITE) } else if crate::plex::active() { (TEXT, 0xFF93_C4F7) } else { (TEXT, HOT) };
+    let (body_fill, link_normal, link_hot) = if zune { (ZUNE_BODY, ZUNE_TEXT, ZUNE_HOT) } else if crate::plex::active() { (BODY, TEXT, 0xFF93_C4F7) } else { (BODY, TEXT, HOT) };
     let header = crate::luna::icon_of(HEADER, 186);
     let buttons = crate::luna::icon_of(BUTTONS, BUTTON_W);
     for b in &laid.boxes {

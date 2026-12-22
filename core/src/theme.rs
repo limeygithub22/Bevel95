@@ -333,7 +333,7 @@ pub fn windows_theme(bar: &'static Theme) -> &'static Theme {
 pub fn windows_dialogs(style: BarStyle) -> &'static Theme {
     match style {
         BarStyle::Zune => &WINXP_ZUNE_DIALOGS,
-        BarStyle::Plex => &WINXP_DIALOGS,
+        BarStyle::Plex => &WINXP_PLEX_DIALOGS,
         _ => &WINXP_DIALOGS,
     }
 }
@@ -342,7 +342,7 @@ pub fn windows_dialogs(style: BarStyle) -> &'static Theme {
 pub fn menus_for(style: BarStyle) -> &'static Theme {
     match style {
         BarStyle::Zune => &WINXP_ZUNE_MENUS,
-        BarStyle::Plex => &WINXP_MENUS,
+        BarStyle::Plex => &WINXP_PLEX_MENUS,
         _ => &WINXP_MENUS,
     }
 }
@@ -990,7 +990,7 @@ pub const WINXP_PLEX: Theme = Theme {
     slug: "winxpplex",
     bar_style: BarStyle::Plex,
     bar: BarMetrics { height: 30, edge: 1, pad_y: 2 },
-    colors: Colors { clock_text: rgb(0xFFFFFF), ..WIN2000.colors },
+    colors: Colors { clock_text: rgb(0xFFFFFF), flash_face: rgb(0x85B1E9), menu_highlight: rgb(0x93C4F7), menu_highlight_text: rgb(0xFFFFFF), ..WIN2000.colors },
     start: StartMetrics { margin_left: 0, ..WIN2000.start },
     task: TaskMetrics { gap_after_start: 8, spacing: 0, ..WIN2000.task },
     tray: TrayMetrics { margin_x: 12, icon_step: 18, ..WIN2000.tray },
@@ -1047,9 +1047,20 @@ pub const WINXP_ZUNE_MENUS: Theme = Theme {
 /// XP's folder window's file area under Zune: the selection orange with white letters.
 pub const WINXP_ZUNE_FILES: Theme = Theme { colors: Colors { face: rgb(0xECE9D8), ..WINXP_ZUNE_MENUS.colors }, ..WINXP_ZUNE_MENUS };
 
-/// An XP folder window's file area: Zune's orange selection under Zune, else XP's blue.
+/// Plex's own flat menus: Plex's menu highlight (147 196 247) with white letters; the rest as XP's.
+pub const WINXP_PLEX_MENUS: Theme = Theme {
+    slug: "winxpplex",
+    bar_style: BarStyle::Plex,
+    colors: Colors { menu_highlight: rgb(0x93C4F7), menu_highlight_text: rgb(0xFFFFFF), ..WINXP_MENUS.colors },
+    ..WINXP_MENUS
+};
+
+/// XP's folder window's file area under Plex: the selection Plex blue with white letters.
+pub const WINXP_PLEX_FILES: Theme = Theme { colors: Colors { face: rgb(0xD5E6FA), ..WINXP_PLEX_MENUS.colors }, ..WINXP_PLEX_MENUS };
+
+/// An XP folder window's file area: Zune's orange selection under Zune, Plex's blue under Plex, else XP's blue.
 pub fn files_theme() -> &'static Theme {
-    if crate::zune::active() { &WINXP_ZUNE_FILES } else { &WINXP_FILES }
+    if crate::zune::active() { &WINXP_ZUNE_FILES } else if crate::plex::active() { &WINXP_PLEX_FILES } else { &WINXP_FILES }
 }
 
 /// Bevel95's windows under the Zune style: the same dialog face as XP's and Zune's own pictures
@@ -1069,6 +1080,25 @@ pub const WINXP_ZUNE_DIALOGS: Theme = Theme {
         ..WINXP_ZUNE_MENUS.colors
     },
     ..WINXP_ZUNE_MENUS
+};
+
+/// Bevel95's windows under the Plex style: Plex's own dialog face and edges (the Longhorn look),
+/// with Plex's highlights.
+pub const WINXP_PLEX_DIALOGS: Theme = Theme {
+    slug: "winxpplex",
+    bar_style: BarStyle::Plex,
+    colors: Colors {
+        face: rgb(0xD5E6FA),
+        light: rgb(0xE8F0FA),
+        highlight: rgb(0xFFFFFF),
+        shadow: rgb(0x5080BC),
+        dark_shadow: rgb(0x716F64),
+        etch: rgb(0xD5E6FA),
+        luna: true,
+        aero: false,
+        ..WINXP_PLEX_MENUS.colors
+    },
+    ..WINXP_PLEX_MENUS
 };
 
 /// Windows 7 Basic's taskbar (brief 114; `seven`, `seven_bar`): the 2000 look for everything else,

@@ -432,7 +432,7 @@ fn paint_menu_bar(fb: &mut Framebuffer, kind: Kind, bar: &MenuBar, font: &crate:
         let lit = *look != crate::window::TitleLook::Plain;
         let r = Rect::new(r.x, top, r.w, MENU_BAR_H);
         if lit {
-            fb.fill(r, if crate::zune::active() { 0xFFE0_7A2A } else { MENU_HOT });
+            fb.fill(r, if crate::zune::active() { 0xFFE0_7A2A } else if crate::plex::active() { 0xFF93_C4F7 } else { MENU_HOT });
         }
         let color = if lit { 0xFFFF_FFFF } else if bar.active { 0xFF00_0000 } else { MENU_BEHIND };
         font.draw_label(fb, (r.x + 6, r.y + 2), label, i32::MAX, color, bar.show_keys);

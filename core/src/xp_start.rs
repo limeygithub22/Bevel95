@@ -106,7 +106,7 @@ fn over_fill(fb: &Framebuffer, cut: &Icon, native: &Icon, x: i32, y: i32) -> Ico
 /// The fill under the pointer (`HOT`, flat), recorded so that the UPSCALED way lays it in its 1x
 /// box times the size.
 fn hot_fill(fb: &mut Framebuffer, r: Rect) {
-    let color = if crate::zune::active() { ZUNE_HOT } else { HOT };
+    let color = if crate::zune::active() { ZUNE_HOT } else if crate::plex::active() { PLEX_HOT } else { HOT };
     let one = Icon { width: 1, height: 1, pixels: vec![color] };
     crate::xp4::paint_part_as(crate::xp4::Master::MenuFill, fb, &one, 1, 0, (0, 0, 0, 0), r, false);
 }
@@ -210,6 +210,8 @@ const RIGHT_W: i32 = 182;
 pub const HOT: u32 = rgb(0x316AC5);
 /// Zune's own highlight: the orange of its Start button and highlights.
 pub const ZUNE_HOT: u32 = rgb(0xE07A2A);
+/// Plex's own highlight: its blue.
+pub const PLEX_HOT: u32 = rgb(0x93C4F7);
 const LEFT_TEXT: u32 = rgb(0x373738);
 const RIGHT_TEXT: u32 = rgb(0x0A246A);
 

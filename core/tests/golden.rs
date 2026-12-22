@@ -1984,8 +1984,8 @@ fn hearts_scene(theme: &Theme, era: Era, fonts: &Fonts, which: &str) -> Framebuf
             // The last trick of the 98 capture: the ace of diamonds, the nine and eight of clubs.
             w.slots = [[None; 13]; 4];
             w.slots[0][6] = Some(c(Suit::Spades, 7));
-            for seat in 1..4 {
-                w.slots[seat][6] = Some(c(Suit::Clubs, 3));
+            for row in w.slots.iter_mut().skip(1) {
+                row[6] = Some(c(Suit::Clubs, 3));
             }
             w.passing = Default::default();
             w.trick = bevel_core::hearts::game::Trick::new(1);

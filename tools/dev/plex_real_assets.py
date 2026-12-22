@@ -272,7 +272,7 @@ def main():
     save("luna-frame-right", load(ms, "PLEX_FRAMERIGHT_BMP"))
     save("luna-frame-bottom", load(ms, "PLEX_FRAMEBOTTOM_BMP"))
     save("luna-caption-button", load(ms, "PLEX_CAPTIONBUTTON_BMP"))
-    save("luna-close-button", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "luna-close-button.rgba"), 21, 168))
+    save("luna-close-button", load(ms, "PLEX_CAPTIONBUTTON_BMP"))
     save("luna-glyph-minimize", load(ms, "PLEX_MINIMIZEGLYPH_BMP"))
     save("luna-glyph-maximize", load(ms, "PLEX_MAXIMIZEGLYPH_BMP"))
     save("luna-glyph-restore", load(ms, "PLEX_RESTOREGLYPH_BMP"))
@@ -310,7 +310,7 @@ def main():
     header = load(ms, "PLEX_LISTVIEWHEADER_BMP")  # 18x90, 5 states: XP's 3 cut from the first 3
     save("folder-header-item", header.crop((0, 0, 18, 54)))
     save("folder-header-back", load(ms, "PLEX_LISTVIEWHEADERBACKGROUND_BMP"))
-    save("tab-item", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "tab-item.rgba"), 18, 90))
+    save("tab-item", load(ms, "PLEX_TABITEMMIDDLE_BMP"))
     save("tree-glyph", load(ms, "PLEX_TREEEXPANDCOLLAPSE_BMP"))
     save("taskpane-header", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "taskpane-header.rgba"), 186, 21))
     # 21x92: the task pane's round button, 4 states of 23 (collapse, collapse hot, expand, expand

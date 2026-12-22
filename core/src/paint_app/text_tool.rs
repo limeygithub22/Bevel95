@@ -111,8 +111,8 @@ pub fn index_at(font: &Font, size: i32, b: &TextBox, x: i32, y: i32) -> usize {
     let k = ((y - b.rect.y) / (font.height * size).max(1)).clamp(0, ls.len() as i32 - 1) as usize;
     let (s, e) = ls[k];
     let mut pen = b.rect.x;
-    for i in s..e {
-        let w = advance(font, b.text[i]) * size;
+    for (i, c) in b.text[s..e].iter().copied().enumerate().map(|(j, c)| (s + j, c)) {
+        let w = advance(font, c) * size;
         if x < pen + w / 2 {
             return i;
         }
