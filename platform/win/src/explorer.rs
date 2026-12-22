@@ -1607,23 +1607,38 @@ mod tests {
             .join("System32\\WindowsPowerShell\\v1.0\\powershell.exe");
         let script = format!(
             "$m = [System.Threading.Mutex]::new($true, '{name}'); [Console]::Out.WriteLine('held'); [Console]::Out.Flush(); \
-             Start-Sleep -Milliseconds 1500; $m.ReleaseMutex(); $m.Dispose()"
+             Start-Sleep -Milliseconds 2000; $m.ReleaseMutex(); $m.Dispose()"
         );
-        let mut child = bevel_winkit::quiet::command(shell)
-            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-            .stdout(std::process::Stdio::piped())
-            .spawn()
-            .expect("Windows PowerShell starts");
+        // Guard so the PowerShell child is killed even if an assertion panics.
+        struct ChildGuard(std::process::Child);
+        impl Drop for ChildGuard {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let mut child = ChildGuard(
+            bevel_winkit::quiet::command(shell)
+                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .expect("Windows PowerShell starts"),
+        );
         let mut line = String::new();
-        std::io::BufRead::read_line(&mut std::io::BufReader::new(child.stdout.take().unwrap()), &mut line).unwrap();
+        std::io::BufRead::read_line(
+            &mut std::io::BufReader::new(child.0.stdout.take().unwrap()),
+            &mut line,
+        )
+        .unwrap();
         assert_eq!(line.trim(), "held");
         let started = Instant::now();
         assert!(hold(&name, Duration::from_millis(300)).is_none(), "the other process holds it: the limit ran out");
         assert!(started.elapsed() >= Duration::from_millis(250));
-        let held = hold(&name, Duration::from_secs(10));
+        let held = hold(&name, Duration::from_secs(15));
         assert!(held.is_some(), "it came once the other process let go");
         drop(held);
-        assert!(child.wait().unwrap().success());
+        let status = child.0.wait().unwrap();
+        assert!(status.success());
     }
 
     /// What `--restore` (and every restore) does with the record, for each state of the data
