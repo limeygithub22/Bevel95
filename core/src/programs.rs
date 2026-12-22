@@ -212,8 +212,8 @@ pub fn later_place(style: crate::theme::BarStyle, file: &str) -> Option<&'static
     match (style, file) {
         (BarStyle::Classic, _) => None,
         (_, "folders.exe") => Some(&[ACCESSORIES]),
-        (BarStyle::Xp | BarStyle::Zune, "calculator.exe" | "notepad.exe" | "paint.exe") => Some(&[ACCESSORIES]),
-        (BarStyle::Xp | BarStyle::Zune, "minefield.exe" | "solitaire.exe") => Some(&["Games"]),
+        (BarStyle::Xp | BarStyle::Zune | BarStyle::Plex, "calculator.exe" | "notepad.exe" | "paint.exe") => Some(&[ACCESSORIES]),
+        (BarStyle::Xp | BarStyle::Zune | BarStyle::Plex, "minefield.exe" | "solitaire.exe") => Some(&["Games"]),
         _ => None,
     }
 }

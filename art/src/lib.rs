@@ -55,6 +55,8 @@ mod xp;
 mod xp_kinds;
 mod zune;
 mod zune4;
+mod plex;
+mod plex4;
 mod xp_window;
 
 /// The Windows a picture was taken from.
@@ -79,6 +81,9 @@ pub enum Look {
     /// `WinXp` names hold, under the same names (`zune.rs`). `core::art` looks them up beside
     /// `WinXp`'s and draws them while the Zune style is active.
     WinXpZune,
+    /// Windows XP's Plex visual style: Plex's own pictures of the things XP's `WinXp` names hold,
+    /// under the same names (`plex.rs`).
+    WinXpPlex,
 }
 
 /// The screen it was taken from: True Color, or that Windows on a 16-color or 256-color screen.
@@ -138,8 +143,9 @@ pub struct Entry {
 
 /// Every group of pictures.
 const GROUPS: &[&[Entry]] = &[
-    // First, so that `zune_place` looks only through this one short group.
+    // First, so that `zune_place` and `plex_place` look only through these short groups.
     zune::ENTRIES,
+    plex::ENTRIES,
     assets::ENTRIES,
     start::ENTRIES,
     banner::ENTRIES,
@@ -172,6 +178,7 @@ const GROUPS: &[&[Entry]] = &[
     xp::ENTRIES,
     xp_kinds::ENTRIES,
     zune4::ENTRIES,
+    plex4::ENTRIES,
     xp_window::ENTRIES,
     seven::ENTRIES,
     seven4::ENTRIES,
@@ -214,6 +221,8 @@ pub const IN_FILE: &[&str] = &[
     // The XP Zune style's masters (2026-12-21): its own zune/ and zune4/ pictures.
     "zune/",
     "zune4/",
+    "plex/",
+    "plex4/",
     "seven/",
     // The 7 style's masters above size 1 (2026-12-15).
     "seven4/",
@@ -333,6 +342,24 @@ pub const fn zune_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
         if e.depth as u8 == depth as u8 && same(e.what, what) && answers(e.looks, Look::WinXpZune) {
             return match e.art {
                 Art::Bytes(b) if PLACES[i] != NOT_IN_FILE => Some((PLACES[i] as usize, b.len())),
+                _ => None,
+            };
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The place in the art file of the Plex counterpart (`Look::WinXpPlex`) of the picture `what`:
+/// looked up in the second group (`plex::ENTRIES`, `GROUPS[1]`).
+pub const fn plex_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
+    let group = GROUPS[1];
+    let mut i = 0;
+    while i < group.len() {
+        let e = &group[i];
+        if e.depth as u8 == depth as u8 && same(e.what, what) && answers(e.looks, Look::WinXpPlex) {
+            return match e.art {
+                Art::Bytes(b) if PLACES[i + zune::ENTRIES.len()] != NOT_IN_FILE => Some((PLACES[i + zune::ENTRIES.len()] as usize, b.len())),
                 _ => None,
             };
         }

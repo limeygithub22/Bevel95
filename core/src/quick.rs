@@ -186,7 +186,7 @@ pub fn commands() -> Vec<Command> {
     for &(era, style) in looks {
         let (words, key) = match style {
             BarStyle::Classic => (LOOK_WORDS, era.setting()),
-            BarStyle::Xp | BarStyle::Zune => (XP_WORDS, style.setting()),
+            BarStyle::Xp | BarStyle::Zune | BarStyle::Plex => (XP_WORDS, style.setting()),
             BarStyle::Seven => (SEVEN_WORDS, style.setting()),
             BarStyle::Vista => (VISTA_WORDS, style.setting()),
             BarStyle::Win31 => (WIN31_WORDS, style.setting()),
@@ -288,7 +288,7 @@ static STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 pub fn set_style(style: BarStyle) {
     let n = match style {
         BarStyle::Classic => 0,
-        BarStyle::Xp | BarStyle::Zune => 1,
+        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex => 1,
         BarStyle::Seven => 2,
         BarStyle::Vista => 3,
         BarStyle::Win31 => 4,
@@ -399,9 +399,9 @@ pub enum Sharp {
 /// Under XP: XP's own pictures where `xp_icons` has them, the B, else smoothly.
 pub fn sharp_picture(era: Era, style: BarStyle, action: Action, n: i32) -> Sharp {
     use BarCommand::*;
-    let smooth = || Sharp::Smooth(crate::xp4::resample(&picture_in(era, matches!(style, BarStyle::Xp | BarStyle::Zune), action).unwrap_or_else(|| crate::bevel_icon::icon(16)), n, n));
+    let smooth = || Sharp::Smooth(crate::xp4::resample(&picture_in(era, matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex), action).unwrap_or_else(|| crate::bevel_icon::icon(16)), n, n));
     let bevel = || Sharp::Own(crate::xp4::resample(&crate::bevel_icon::icon(32), n, n));
-    if matches!(style, BarStyle::Xp | BarStyle::Zune) {
+    if matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex) {
         use crate::xp_icons::{XpIcon, icon};
         return match action {
             Action::Bar(Explorer) => Sharp::Own(icon(XpIcon::WindowsExplorer, n)),
@@ -538,6 +538,7 @@ mod tests {
                 "Windows 2000 look",
                 "Windows XP look",
                 "Windows XP Zune look",
+                "Windows XP Plex look",
                 "Windows Vista look",
                 "Windows 7 look",
                 "Size 1\u{d7}",

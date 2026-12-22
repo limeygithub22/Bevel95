@@ -457,7 +457,7 @@ fn activate_items(part: items::Part) {
 /// open Display Properties window follows it (its Apply stays gray).
 pub fn advance_wallpaper() {
     let Some(style) = with_app(|app| app.bar_style) else { return };
-    if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) {
+    if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex) {
         let next = display::next_wallpaper(&xp_choice(), Era::Win2000, true);
         put_in_effect_xp(next.clone());
         follow_open_window(next);
@@ -482,7 +482,7 @@ pub fn pick_wallpaper() {
         return;
     }
     let Some((style, era)) = with_app(|app| (app.bar_style, app.era)) else { return };
-    let era = if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) { Era::Win2000 } else { era };
+    let era = if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex) { Era::Win2000 } else { era };
     let over = match kit::hwnd::<DisplayHost>() {
         Some(hwnd) => hwnd,
         None => bar::BAR_HWND.load(std::sync::atomic::Ordering::SeqCst) as _,
@@ -501,7 +501,7 @@ pub fn changer_browsed(ticket: u64) {
         return;
     }
     let Some(style) = with_app(|app| app.bar_style) else { return };
-    if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) {
+    if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex) {
         let mut c = xp_choice();
         c.wallpaper = Some(path);
         put_in_effect_xp(c.clone());

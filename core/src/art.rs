@@ -46,7 +46,7 @@ pub(crate) const fn pic(what: &str, look: Look) -> Pic {
 /// `pic` at `depth`, with its Zune counterpart when XP's picture has one (`Look::WinXpZune`, the
 /// same name in `art/src/zune.rs`): `core` draws that while the Zune style is active.
 pub(crate) const fn pic_at(what: &str, look: Look, depth: Depth) -> Pic {
-    let main = match bevel_art::file_place(what, look, depth) {
+    let mut main = match bevel_art::file_place(what, look, depth) {
         Some((place, len)) => Pic::in_file(place, len),
         None => Pic::here(bytes_at(what, look, depth)),
     };
@@ -55,7 +55,13 @@ pub(crate) const fn pic_at(what: &str, look: Look, depth: Depth) -> Pic {
         if let Some((place, len)) = bevel_art::zune_place(what, depth)
             && len == main.len()
         {
-            return main.with_zune(Pic::in_file(place, len));
+            main = main.with_zune(Pic::in_file(place, len));
+        }
+        // Its Plex counterpart, the same name for `Look::WinXpPlex`.
+        if let Some((place, len)) = bevel_art::plex_place(what, depth)
+            && len == main.len()
+        {
+            main = main.with_plex(Pic::in_file(place, len));
         }
     }
     main

@@ -1345,7 +1345,7 @@ thread_local! {
 fn setup_look(era: Era, depth: Depth, scale: bevel_core::scale::Scale) -> bevel_winkit::kit::Look {
     let style = SETUP_STYLE.with(Cell::get);
     match style {
-        bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune => bevel_winkit::look::for_look_in(Era::Win2000, Depth::TrueColor, scale, style),
+        bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex => bevel_winkit::look::for_look_in(Era::Win2000, Depth::TrueColor, scale, style),
         _ => bevel_winkit::look::for_look(era, depth, scale),
     }
 }

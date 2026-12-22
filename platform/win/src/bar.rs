@@ -815,7 +815,7 @@ impl App {
             theme::BarStyle::Classic | theme::BarStyle::Win31 => Some(Rule::Classic),
             theme::BarStyle::Seven => Some(Rule::Seven),
             // Vista hid inactive icons behind its arrow as XP did (2026-12-09).
-            theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Vista => Some(Rule::Xp { hide_inactive: self.options.hide_inactive }),
+            theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Vista => Some(Rule::Xp { hide_inactive: self.options.hide_inactive }),
         }
     }
 
@@ -892,7 +892,7 @@ impl App {
     pub fn band_look(&self) -> bevel_core::quick_launch::BandLook {
         use bevel_core::quick_launch::BandLook;
         match self.bar_style {
-            theme::BarStyle::Xp | theme::BarStyle::Zune => BandLook::Xp,
+            theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex => BandLook::Xp,
             theme::BarStyle::Vista => BandLook::Vista,
             _ => BandLook::Classic(self.era),
         }
@@ -982,7 +982,7 @@ impl App {
     fn classic_picture(&self, kind: window_icons::ClassicWindow, n: i32) -> Icon {
         use bevel_core::style_pictures;
         match self.bar_style {
-            theme::BarStyle::Xp | theme::BarStyle::Zune => style_pictures::xp_window(kind, n),
+            theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex => style_pictures::xp_window(kind, n),
             // Vista (2026-12-09): 7's pictures, borrowed (Vista's own not cut yet).
             theme::BarStyle::Seven | theme::BarStyle::Vista => style_pictures::seven_window(kind, n),
             theme::BarStyle::Classic | theme::BarStyle::Win31 => window_icons::icon(self.era, kind),
@@ -1010,7 +1010,7 @@ impl App {
         let kind = self.group_classic(group)?;
         match self.bar_style {
             theme::BarStyle::Seven => Some(bevel_core::style_pictures::seven_window(kind, side)),
-            theme::BarStyle::Xp | theme::BarStyle::Zune if side > 16 && bevel_core::luna::upscaled() => Some(if group.windows.len() > 1 {
+            theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex if side > 16 && bevel_core::luna::upscaled() => Some(if group.windows.len() > 1 {
                 bevel_core::style_pictures::xp_group(kind, side)
             } else {
                 bevel_core::style_pictures::xp_window(kind, side)
@@ -1040,7 +1040,7 @@ impl App {
         let first = *group.windows.first()?;
         match self.group_classic(group) {
             // XP names such a button "Windows Explorer" and shows that program's picture.
-            Some(kind) if group.windows.len() > 1 && matches!(self.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune) => {
+            Some(kind) if group.windows.len() > 1 && matches!(self.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex) => {
                 Some(bevel_core::style_pictures::xp_group(kind, 16))
             }
             Some(kind) if group.windows.len() > 1 => Some(self.classic_picture(kind.for_group(), 16)),
@@ -1200,7 +1200,7 @@ pub fn run() -> u32 {
     settings.bar_style = style;
     crate::failsafe::style_now(style);
     // The picture store of XP and 7 takes wishes only under those styles (brief 115).
-    crate::seven_store::set_xp(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune));
+    crate::seven_store::set_xp(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex));
     crate::seven_store::set_later(style.is_later());
     // 7's wireless picture shows the signal's bars (read off this thread, seldom).
     crate::status::want_signal(style.is_seven_like());
@@ -1209,9 +1209,10 @@ pub fn run() -> u32 {
     settings.era = theme::era_under(settings.era, settings.bar_style);
     zones::set_clock(settings.clock_zone, settings.clock_dst);
     let theme = theme::bar_theme(settings.era, settings.colors, settings.bar_style);
-    start_menu::set_xp_style(matches!(settings.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune));
+    start_menu::set_xp_style(matches!(settings.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex));
     // Zune's own pictures and colours (the Start menu, the bar's dialogs) are drawn in this process.
     bevel_core::zune::set_active(settings.bar_style == theme::BarStyle::Zune);
+    bevel_core::plex::set_active(settings.bar_style == theme::BarStyle::Plex);
     start_menu::set_win31(settings.bar_style == theme::BarStyle::Win31);
     start_menu::set_own_programs(!settings.bar_style.is_later());
     start_menu::set_xp_own_folders(settings.xp_folders_own);
@@ -1474,7 +1475,7 @@ pub fn run() -> u32 {
     // The account's picture read in the background now, for the Start menu's first opening: only
     // under the XP and 7 styles, whose Start menus show it (reading it loads GDI+, its thread and
     // window, which the other looks never had).
-    if matches!(settings.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Seven) {
+    if matches!(settings.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Seven) {
         crate::account_picture::get();
     }
 
@@ -1969,11 +1970,11 @@ pub fn sync_desktop() {
             theme: app.theme,
             font: app.regular.clone(),
             scale: app.scale,
-            xp: matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune),
+            xp: matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex),
             xp_upscaled: app.xp_upscaled,
             // The XP desktop: XP's Display Properties' choice ((None), Bliss or the person's own
             // picture; `xp_desktop::ground_for`).
-            background: if matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune) { crate::display_window::xp_choice() } else { crate::display_window::choice(app.era) },
+            background: if matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex) { crate::display_window::xp_choice() } else { crate::display_window::choice(app.era) },
             picture: None,
             win31: app.bar_style.is_bar_less(),
         })
@@ -2694,7 +2695,7 @@ fn quick_at(x: i32, y: i32) -> Option<usize> {
 /// (`ql-band-menu-locked-at-x102`).
 fn on_band(x: i32, y: i32) -> bool {
     with_app(|app| {
-        if matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune) {
+        if matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex) {
             return None;
         }
         let band = app.layout.as_ref()?.quick.as_ref()?;
@@ -3354,7 +3355,7 @@ fn win_number(bar: HWND, slot: usize, mods: bevel_core::win_number::Mods) {
     match with_app(|app| app.bar_style) {
         Some(theme::BarStyle::Seven) => seven_number(bar, slot, mods),
         // (The hook takes only the plain keys in these looks: anything else was Windows'.)
-        Some(style @ (theme::BarStyle::Classic | theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Win31)) if mods == Mods::Plain => {
+        Some(style @ (theme::BarStyle::Classic | theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Win31)) if mods == Mods::Plain => {
             // The buttons in the bar's order, the whole list (every row, every scrolled-away part);
             // 3.1: the windows the Task List lists, each its own, in the bar's steady order (the Task
             // List puts the window in front first, which would move the numbers at every switch).
@@ -5371,7 +5372,7 @@ fn paint_bar(bar: HWND) {
         let (network, power, speaker) = {
             use bevel_core::style_pictures as sp;
             match app.bar_style {
-                theme::BarStyle::Xp | theme::BarStyle::Zune => (sp::xp_network(&app.network), bevel_core::status::power_icon(app.era, &app.power), sp::xp_speaker(app.volume_muted)),
+                theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex => (sp::xp_network(&app.network), bevel_core::status::power_icon(app.era, &app.power), sp::xp_speaker(app.volume_muted)),
                 // Vista (2026-12-09): 7's pictures at 16, borrowed (Vista's own not cut yet).
                 // (drawn from the masters above size 1, 2026-12-15, stage 6: `seven4::icons`)
                 theme::BarStyle::Seven if app.seven_upscaled_now() => {
@@ -5506,7 +5507,7 @@ fn paint_bar(bar: HWND) {
         // box): under Aero only; Windows 7 Basic as before Aero came.
         let dragged_way = seven && crate::aero_only::icons_dragged(app.aero_glass());
         // (Vista hides behind its arrow as XP does, 2026-12-09)
-        let xp_style = matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Vista);
+        let xp_style = matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Vista);
         let rule = app.tray_rule();
         let now = Instant::now();
         let inactive_after = Duration::from_millis(bevel_core::tray_choice::XP_INACTIVE_AFTER_MS);
@@ -5772,7 +5773,7 @@ fn paint_bar(bar: HWND) {
         let finals = final_pictures(app, &mut state, width_1x);
         let bar_scale = app.bar_scale();
         // XP above size 1 upscaled (brief 121): the parts with masters drawn again at the size.
-        let upscaled = matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune) && app.xp_upscaled && bar_scale.quarters() > 4;
+        let upscaled = matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex) && app.xp_upscaled && bar_scale.quarters() > 4;
         // The 7 style above size 1 drawn sharp from its masters (2026-12-15): the 1x painting's
         // record drawn anew at the size.
         let seven_sharp = app.seven_upscaled_now();
@@ -6012,7 +6013,7 @@ pub fn auto_hides() -> bool {
 /// and only for an icon hidden at the last paint (it becomes active again and may come back, or
 /// take the round arrow away). Under the other styles, and for an icon on the bar, nothing.
 pub fn tooltip_shows_again(key: tray::Key) -> bool {
-    with_app(|app| matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Vista) && app.tray_hidden_by_rule.contains(&key)).unwrap_or(false)
+    with_app(|app| matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Vista) && app.tray_hidden_by_rule.contains(&key)).unwrap_or(false)
 }
 
 /// The icons hidden in the box now (brief 125).
@@ -6618,11 +6619,12 @@ fn set_era_saving(bar: HWND, era: Era, style: theme::BarStyle, save: bool) {
     // glass is no longer read nor its windows heard, and a peek or the previews end.
     aero_check(true);
     // Back to a classic look: the picture store forgets everything and sleeps (brief 115).
-    crate::seven_store::set_xp(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune));
+    crate::seven_store::set_xp(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex));
     crate::seven_store::set_later(style.is_later());
     crate::status::want_signal(style.is_seven_like());
-    start_menu::set_xp_style(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune));
+    start_menu::set_xp_style(matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex));
     bevel_core::zune::set_active(style == theme::BarStyle::Zune);
+    bevel_core::plex::set_active(style == theme::BarStyle::Plex);
     start_menu::set_win31(style == theme::BarStyle::Win31);
     start_menu::set_own_programs(!style.is_later());
     // Into XP or 7: the Start menu's large pictures asked for before it opens (brief 125).
@@ -7203,7 +7205,7 @@ unsafe extern "system" fn bar_proc(bar: HWND, msg: u32, wparam: WPARAM, lparam: 
             if on_tray_arrow(x, y) {
                 hide_tip(bar);
                 // XP's round arrow opens the area out, or closes it again (GitHub issue 13).
-                if with_app(|app| matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Vista)).unwrap_or(false) {
+                if with_app(|app| matches!(app.bar_style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Vista)).unwrap_or(false) {
                     with_app(|app| {
                         app.xp_tray_open = !app.xp_tray_open;
                         app.xp_tray_seen = Instant::now();

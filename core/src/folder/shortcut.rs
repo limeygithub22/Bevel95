@@ -19,7 +19,7 @@ pub fn own_folder_windows(style: BarStyle, xp_own: bool) -> bool {
     match style {
         // Under 3.1 its File Manager is Bevel95's folder window (the 95 look borrowed).
         BarStyle::Classic | BarStyle::Win31 => true,
-        BarStyle::Xp | BarStyle::Zune => xp_own,
+        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex => xp_own,
         BarStyle::Seven | BarStyle::Vista => false,
     }
 }

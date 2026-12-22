@@ -114,6 +114,7 @@ pub const BUILT_IN: bool = cfg!(feature = "builtin-art");
 pub struct Pic {
     main: Kept,
     zune: Option<Kept>,
+    plex: Option<Kept>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -142,26 +143,34 @@ impl Kept {
 impl Pic {
     /// A picture kept inside the program (for the core's lookups, `art::pic`).
     pub const fn here(bytes: &'static [u8]) -> Pic {
-        Pic { main: Kept::Here(bytes), zune: None }
+        Pic { main: Kept::Here(bytes), zune: None, plex: None }
     }
 
     /// The picture at `place` in the art file, `len` bytes long (for the core's lookups).
     pub const fn in_file(place: usize, len: usize) -> Pic {
-        Pic { main: Kept::File(place, len), zune: None }
+        Pic { main: Kept::File(place, len), zune: None, plex: None }
     }
 
     /// This picture with its Zune counterpart (same byte length, `art::pic_at` checks it).
     pub const fn with_zune(self, zune: Pic) -> Pic {
-        Pic { main: self.main, zune: Some(zune.main) }
+        Pic { main: self.main, zune: Some(zune.main), plex: self.plex }
+    }
+
+    /// This picture with its Plex counterpart (same byte length, `art::pic_at` checks it).
+    pub const fn with_plex(self, plex: Pic) -> Pic {
+        Pic { main: self.main, zune: self.zune, plex: Some(plex.main) }
     }
 
     /// Its bytes (from the art file read at the start, for one of the file's); the Zune
     /// counterpart's while the Zune style is active.
     pub fn bytes(self) -> &'static [u8] {
-        match self.zune {
-            Some(z) if crate::zune::active() => z.bytes(),
-            _ => self.main.bytes(),
+        if crate::zune::active() {
+            if let Some(z) = self.zune { return z.bytes(); }
         }
+        if crate::plex::active() {
+            if let Some(p) = self.plex { return p.bytes(); }
+        }
+        self.main.bytes()
     }
 
     /// Its length, known while the program is built.
