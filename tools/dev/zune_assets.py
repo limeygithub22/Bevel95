@@ -42,7 +42,8 @@ FILES = [
     # 1x masters of the bar (art/assets/zune).
     (XP, "taskbar.rgba", ZUNE, "taskbar.rgba", "bar"),
     (XP, "start-button.rgba", ZUNE, "start-button.rgba", "start"),
-    (XP, "start-word.rgba", ZUNE, "start-word.rgba", "start"),
+    # zune/start-word.rgba is made by tools/dev/zune_real_assets.py from the Zune 4x masters
+    # (XP's own 1x cut has XP's green face baked in behind the flag and word).
     (XP, "task-button.rgba", ZUNE, "task-button.rgba", "bar"),
     (XP, "task-flash.rgba", ZUNE, "task-flash.rgba", "bar"),
     (XP, "tray.rgba", ZUNE, "tray.rgba", "bar"),

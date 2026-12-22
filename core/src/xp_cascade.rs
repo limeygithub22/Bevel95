@@ -14,7 +14,8 @@
 //!   alpha): 8 rows, a fading grey line on its 5th row and a near-white one under it.
 //!
 //! Rows are 23 high, the 16x16 picture 12 columns in and 5 rows down, the label (Tahoma 8, black;
-//! white under the pointer) 36 columns in with its capitals 9 rows down, a folder's arrow (the
+//! white under the pointer, except under Zune whose StartMenu::Toolbar(Hot) TextColor is black too)
+//! 36 columns in with its capitals 9 rows down, a folder's arrow (the
 //! classic 4x7 triangle) ending 6 columns before the row's end, 9 rows down. A menu is as wide as
 //! its longest label plus 58 (All Programs and its folders; with or without arrows) or plus 48 (My
 //! Recent Documents). A menu that does not fit the screen's height goes on in further columns as
@@ -192,8 +193,9 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
         } else if let Some(icon) = &e.icon {
             fb.draw_icon(icon, r.x + ICON_X, r.y + ICON_Y);
         }
-        let zune_text = if crate::zune::active() { 0xFFFF_FFFF } else { TEXT };
-        let color = if hot { TEXT_HOT } else { zune_text };
+        // Zune's More Programs menu has a light background and black text, also under the pointer
+        // (StartMenu::Toolbar(Hot) TextColor 0 0 0 on the grey Toolbar.Button rollover).
+        let color = if hot && !crate::zune::active() { TEXT_HOT } else { TEXT };
         let font = fonts.regular;
         let y = r.y + CAP_Y + 8 - font.ascent;
         font.draw_label(fb, (r.x + TEXT_X, y), &e.label, i32::MAX, color, menu.show_keys);

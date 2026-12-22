@@ -131,6 +131,87 @@ def rgba_file(path, w, h):
     return Image.frombytes("RGBA", (w, h), data)
 
 
+def down_area(data, sw, sh, dw, dh):
+    """Straight RGBA `sw`x`sh` reduced to `dw`x`dh` by area in premultiplied colour (the shrink
+    rule of `core::xp4::resample`), so a see-through edge never picks up dark or green fringe."""
+    out = bytearray()
+
+    def premul(x, y):
+        i = (y * sw + x) * 4
+        r, g, b, a = data[i : i + 4]
+        return a, r * a, g * a, b * a
+
+    def overlap(a0, a1, b0, b1):
+        return max(0, min(a1, b1) - max(a0, b0))
+
+    for oy in range(dh):
+        y0, y1 = oy * sh, (oy + 1) * sh
+        iy0, iy1 = y0 // dh, (y1 + dh - 1) // dh
+        for ox in range(dw):
+            x0, x1 = ox * sw, (ox + 1) * sw
+            ix0, ix1 = x0 // dw, (x1 + dw - 1) // dw
+            s = [0.0, 0.0, 0.0, 0.0]
+            total = 0.0
+            for iy in range(iy0, min(iy1, sh)):
+                wy = overlap(iy * dh, (iy + 1) * dh, y0, y1)
+                for ix in range(ix0, min(ix1, sw)):
+                    wt = wy * overlap(ix * dw, (ix + 1) * dw, x0, x1)
+                    p = premul(ix, iy)
+                    for k in range(4):
+                        s[k] += p[k] * wt
+                    total += wt
+            if total:
+                s = [v / total for v in s]
+            a = s[0]
+            if a <= 0:
+                out += bytes([0, 0, 0, 0])
+            else:
+                c = lambda v: int(max(0, min(255, round(v / a))))
+                out += bytes([c(s[1]), c(s[2]), c(s[3]), max(0, min(255, round(a)))])
+    return bytes(out)
+
+
+def over(dst, src):
+    """Straight RGBA `src` over `dst` (premultiplied blend, straight out); same lengths."""
+    out = bytearray()
+    for i in range(0, len(dst), 4):
+        dr, dg, db, da = dst[i : i + 4]
+        sr, sg, sb, sa = src[i : i + 4]
+        oa = sa + da * (255 - sa) / 255
+        if oa <= 0:
+            out += bytes([0, 0, 0, 0])
+            continue
+        f = lambda sc, dc: int(round((sc * sa + dc * da * (255 - sa) / 255) / oa))
+        out += bytes([f(sr, dr), f(sg, dg), f(sb, db), int(round(oa))])
+    return bytes(out)
+
+
+def start_word():
+    """Zune's flag and "start" word at 1x (72x90, the three 30-row button states): no 1x cut of
+    them exists in Zune.msstyles (XP draws its own in explorer), and XP's 1x cut keeps XP's green
+    face behind the flag and letters, which shows as a green patch on Zune's orange button. Built
+    from the Zune 4x flag, word and word shadow, reduced by area to their 1x places on the button
+    (flag at 2,5 25x20; shadow and word at 26,8 41x16, relative to the 72-wide cut drawn at x 8)."""
+    z4 = os.path.join(ROOT, "art", "assets", "zune4")
+    flag = down_area(open(os.path.join(z4, "start-flag.rgba"), "rb").read(), 100, 80, 25, 20)
+    shadow = down_area(open(os.path.join(z4, "start-word-shadow.rgba"), "rb").read(), 164, 64, 41, 16)
+    word = down_area(open(os.path.join(z4, "start-word.rgba"), "rb").read(), 164, 64, 41, 16)
+    # The shadow under the white word, as XP lays them at the size.
+    letters = over(shadow, word)
+    state = bytearray(72 * 30 * 4)
+    for y in range(20):
+        for x in range(25):
+            i = ((5 + y) * 72 + 2 + x) * 4
+            j = (y * 25 + x) * 4
+            state[i : i + 4] = flag[j : j + 4]
+    for y in range(16):
+        for x in range(41):
+            i = ((8 + y) * 72 + 26 + x) * 4
+            j = (y * 41 + x) * 4
+            state[i : i + 4] = letters[j : j + 4]
+    return Image.frombytes("RGBA", (72, 30), bytes(state))
+
+
 def save(name, im):
     path = os.path.join(ZUNE, name + ".rgba")
     if im.mode != "RGBA":
@@ -151,8 +232,8 @@ def main():
     # ---- The bar's own masters (zune/... keys) ----
     save("taskbar", load(ms, "DEFAULT_TASKBARBACKGROUND_BMP"))  # 50x30
     save("start-button", load(ms, "DEFAULT_STARTBUTTON_BMP"))  # 99x90, 3 states of 30
-    # The flag and "start" word: XP's own cut, whose background is already see-through.
-    save("start-word", rgba_file(os.path.join(XP, "start-word.rgba"), 72, 90))
+    # The flag and "start" word at 1x, built from the Zune 4x masters (see `start_word`).
+    save("start-word", stack(start_word(), start_word(), start_word()))
     save("task-button", load(ms, "DEFAULT_TASKBANDBUTTON_BMP"))  # 26x168, 6 states of 28
     save("task-flash", load(ms, "DEFAULT_TASKBANDFLASHBUTTON_BMP"))  # 26x28
     save("tray", load(ms, "DEFAULT_TASKBARTRAY_BMP"))  # 110x28
