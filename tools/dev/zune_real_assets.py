@@ -187,13 +187,14 @@ def over(dst, src):
 
 
 def start_word():
-    """Zune's flag and "start" word at 1x (72x90, the three 30-row button states): no 1x cut of
-    them exists in Zune.msstyles (XP draws its own in explorer), and XP's 1x cut keeps XP's green
-    face behind the flag and letters, which shows as a green patch on Zune's orange button. Built
-    from the Zune 4x flag, word and word shadow, reduced by area to their 1x places on the button
-    (flag at 2,5 25x20; shadow and word at 26,8 41x16, relative to the 72-wide cut drawn at x 8)."""
+    """The normal XP flag and Zune's "start" word at 1x (72x90, the three 30-row button states):
+    no 1x cut of them exists in Zune.msstyles (XP draws its own in explorer), and XP's 1x cut
+    keeps XP's green face behind the flag and letters, which shows as a green patch on Zune's
+    orange button. Built from the XP 4x flag and the Zune 4x word and word shadow, reduced by
+    area to their 1x places on the button (flag at 2,5 25x20; shadow and word at 26,8 41x16,
+    relative to the 72-wide cut drawn at x 8)."""
     z4 = os.path.join(ROOT, "art", "assets", "zune4")
-    flag = down_area(open(os.path.join(z4, "start-flag.rgba"), "rb").read(), 100, 80, 25, 20)
+    flag = down_area(open(os.path.join(XP4, "start-flag.rgba"), "rb").read(), 100, 80, 25, 20)
     shadow = down_area(open(os.path.join(z4, "start-word-shadow.rgba"), "rb").read(), 164, 64, 41, 16)
     word = down_area(open(os.path.join(z4, "start-word.rgba"), "rb").read(), 164, 64, 41, 16)
     # The shadow under the white word, as XP lays them at the size.
@@ -232,7 +233,7 @@ def main():
     # ---- The bar's own masters (zune/... keys) ----
     save("taskbar", load(ms, "DEFAULT_TASKBARBACKGROUND_BMP"))  # 50x30
     save("start-button", load(ms, "DEFAULT_STARTBUTTON_BMP"))  # 99x90, 3 states of 30
-    # The flag and "start" word at 1x, built from the Zune 4x masters (see `start_word`).
+    # The normal XP flag and "start" word at 1x, built from the 4x masters (see `start_word`).
     save("start-word", stack(start_word(), start_word(), start_word()))
     save("task-button", load(ms, "DEFAULT_TASKBANDBUTTON_BMP"))  # 26x168, 6 states of 28
     save("task-flash", load(ms, "DEFAULT_TASKBANDFLASHBUTTON_BMP"))  # 26x28

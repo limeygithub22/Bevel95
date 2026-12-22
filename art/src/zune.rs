@@ -31,8 +31,9 @@ pub(crate) const ENTRIES: &[Entry] = &[
     // 99x90: the Start button, 3 states of 30 (normal, under the pointer, pressed; margins 6, 52,
     // 13, 14), orange.
     zune("zune/start-button", include_bytes!("../assets/zune/start-button.rgba")),
-    // 72x90: the flag and the word "start", 3 states of 30 rows, see-through (made from the Zune
-    // 4x flag, word and shadow: XP's own 1x cut keeps XP's green face behind them).
+    // 72x90: the normal XP flag and the word "start", 3 states of 30 rows, see-through (made from
+    // the XP 4x flag and the Zune 4x word and shadow: XP's own 1x cut keeps XP's green face
+    // behind them).
     zune("zune/start-word", include_bytes!("../assets/zune/start-word.rgba")),
     // 26x168: TaskBand's task button, 6 states of 28 (margins 17, 5, 15, 8).
     zune("zune/task-button", include_bytes!("../assets/zune/task-button.rgba")),

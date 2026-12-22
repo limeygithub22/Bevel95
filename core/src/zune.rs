@@ -50,11 +50,16 @@ mod tests {
         ((p >> 16) & 255, (p >> 8) & 255, p & 255)
     }
 
-    /// How many pixels are Luna's blue (the taskbar, task buttons, tray and their edges).
+    /// How many pixels are Luna's blue (the taskbar, task buttons, tray and their edges). The
+    /// Start button's flag is left out: it keeps the normal XP flag in every look, Zune included.
     fn blue(fb: &Framebuffer) -> usize {
-        fb.pixels.iter().filter(|&&p| {
+        let k = (fb.width / 800).max(1);
+        let (fx0, fx1, fy0, fy1) = (10 * k, 35 * k, 5 * k, 25 * k);
+        fb.pixels.iter().enumerate().filter(|&(i, &p)| {
+            let (x, y) = ((i as i32) % fb.width, (i as i32) / fb.width);
+            let flag = (fx0..fx1).contains(&x) && (fy0..fy1).contains(&y);
             let (r, g, b) = channels(p);
-            b > r + 10 && b >= g && !(r > 200 && g > 200)
+            !flag && b > r + 10 && b >= g && !(r > 200 && g > 200)
         }).count()
     }
 

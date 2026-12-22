@@ -19,8 +19,6 @@ pub(crate) const ENTRIES: &[Entry] = &[
     // 164x64 each: the word and its shadow.
     zune("zune4/start-word", include_bytes!("../assets/zune4/start-word.rgba")),
     zune("zune4/start-word-shadow", include_bytes!("../assets/zune4/start-word-shadow.rgba")),
-    // 100x80: the flag.
-    zune("zune4/start-flag", include_bytes!("../assets/zune4/start-flag.rgba")),
     // 200x112: the taskbar band.
     zune("zune4/taskbar", include_bytes!("../assets/zune4/taskbar.rgba")),
     // 104x112 each: the task button in its states (normal, under the pointer, in front, in front

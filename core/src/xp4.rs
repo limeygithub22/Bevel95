@@ -280,7 +280,6 @@ const Z_START_HOT: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("zune4/sta
 const Z_START_PRESSED: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("zune4/start-button-pressed", Look::WinXp);
 const Z_WORD: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("zune4/start-word", Look::WinXp);
 const Z_WORD_SHADOW: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("zune4/start-word-shadow", Look::WinXp);
-const Z_FLAG: Pic = crate::art::pic_exactly::<{ 100 * 80 * 4 }>("zune4/start-flag", Look::WinXp);
 const Z_TASK_NORMAL: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-normal", Look::WinXp);
 const Z_TASK_HOT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-hot", Look::WinXp);
 const Z_TASK_FRONT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("zune4/task-button-in-front", Look::WinXp);
@@ -411,7 +410,8 @@ fn master_pic(master: Master, state: i32) -> Icon {
         (Master::MenuMoreArrow, _) => (MENU_ARROW, 64),
         (Master::MenuLogoff, _) => (MENU_LOGOFF, 388),
         (Master::StartWord, _) => (pick(WORD, Z_WORD), 164),
-        (Master::StartFlag, _) => (pick(FLAG, Z_FLAG), 100),
+        // The normal XP flag on the Start button in every look, Zune included.
+        (Master::StartFlag, _) => (FLAG, 100),
         (Master::StartLabel { text, shadow }, _) => return label::master(text, shadow),
         (Master::MenuShadow, _) => (SHADOW, 391),
         // (not a master: laid by `menu_icon`; its 4x size for completeness)
@@ -429,7 +429,7 @@ fn master_pic(master: Master, state: i32) -> Icon {
 
 fn word_parts() -> [(Icon, Rect); 3] {
     let zune = variant() == Variant::Zune;
-    let flag = rgba(&if zune { Z_FLAG } else { FLAG }, 100);
+    let flag = rgba(&FLAG, 100);
     let shadow = rgba(&if zune { Z_WORD_SHADOW } else { WORD_SHADOW }, 164);
     let word = rgba(&if zune { Z_WORD } else { WORD }, 164);
     // On the button, at 1x (the kit's manifest): the flag at (10, 5), the shadow and the word at (34, 8).
