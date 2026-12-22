@@ -765,6 +765,11 @@ pub struct App {
     monitor_lines_test_began: Option<Instant>,
     /// A screen-photographing helper's pause (`WM_PAUSE_MONITOR_LINES`): since when.
     monitor_lines_paused: Option<Instant>,
+    /// The Wallpaper Changer as settings.txt has it (`wallpaper_changer`): 0 off, or the minutes
+    /// between wallpapers (5, 15, 30, 60).
+    pub wallpaper_changer: u32,
+    /// When the next wallpaper is due (None while off).
+    wallpaper_next: Option<Instant>,
     /// Tabs in folder windows as settings.txt has them (`folder_tabs`, `folder_tabs_close`;
     /// brief 110): Bevel95 Settings' Folders page shows them.
     pub folder_tabs: (bevel_core::folder::tabs::Place, bevel_core::folder::tabs::CloseAt),
@@ -1453,6 +1458,9 @@ pub fn run() -> u32 {
             monitor_lines_test: None,
             monitor_lines_test_began: None,
             monitor_lines_paused: None,
+            wallpaper_changer: settings.wallpaper_changer,
+            wallpaper_next: (settings.wallpaper_changer > 0)
+                .then(|| Instant::now() + Duration::from_secs(u64::from(settings.wallpaper_changer) * 60)),
             folder_tabs: (settings.folder_tabs, settings.folder_tabs_close),
             bar_style: settings.bar_style,
             saved_style,
@@ -2001,6 +2009,22 @@ fn set_desktop(on: bool) {
     sync_desktop();
     properties_window::desktop_changed(on);
     crate::welcome_window::look_changed();
+}
+
+/// The Wallpaper Changer's interval (0 off, or 5, 15, 30, 60 minutes): in effect, saved, and its
+/// timer set again.
+fn set_wallpaper_changer(minutes: u32) {
+    let minutes = if bevel_core::bar_menu::WALLPAPER_INTERVALS.contains(&minutes) { minutes } else { 0 };
+    if with_app(|app| std::mem::replace(&mut app.wallpaper_changer, minutes) == minutes).unwrap_or(true) {
+        return;
+    }
+    with_app(|app| app.wallpaper_next = (minutes > 0).then(|| Instant::now() + Duration::from_secs(u64::from(minutes) * 60)));
+    save_setting("wallpaper_changer", &bevel_core::bar_menu::wallpaper_changer_word(minutes));
+    if minutes == 0 {
+        log("wallpaper changer: off");
+    } else {
+        log(&format!("wallpaper changer: a new wallpaper every {minutes} minutes"));
+    }
 }
 
 /// The owner's trial of the welcome closed without OK (`welcome_window`): the look, the size and
@@ -5000,6 +5024,20 @@ fn tick(bar: HWND) {
     if !ours || ending || bevel_winkit::panic::happened() {
         return;
     }
+    // The Wallpaper Changer: time for the next wallpaper.
+    let wallpaper_due = with_app(|app| {
+        let Some(at) = app.wallpaper_next else { return false };
+        if Instant::now() < at {
+            return false;
+        }
+        app.wallpaper_next = (app.wallpaper_changer > 0).then(|| Instant::now() + Duration::from_secs(u64::from(app.wallpaper_changer) * 60));
+        true
+    })
+    .unwrap_or(false);
+    if wallpaper_due {
+        log("wallpaper changer: time for the next wallpaper");
+        crate::display_window::advance_wallpaper();
+    }
     // Some seconds after the start: does the bar show? (decisions.md, "When Bevel95 cannot start")
     if ticks == SIGHT_TICKS {
         look_after_start(bar, false);
@@ -6247,6 +6285,13 @@ fn run_command(bar: HWND, code: usize, shift: bool) {
         // (Windows 7's opened its Libraries)
         BarCommand::OpenWindowsExplorer => window_list::launch("shell:Libraries"),
         BarCommand::StartMenuProperties => properties_window::open_on(bevel_core::properties::Page::StartMenuPrograms),
+        BarCommand::NextWallpaper => crate::display_window::advance_wallpaper(),
+        BarCommand::ChooseWallpaper => crate::display_window::pick_wallpaper(),
+        BarCommand::WallpaperChangerOff => set_wallpaper_changer(0),
+        BarCommand::WallpaperChanger5 => set_wallpaper_changer(5),
+        BarCommand::WallpaperChanger15 => set_wallpaper_changer(15),
+        BarCommand::WallpaperChanger30 => set_wallpaper_changer(30),
+        BarCommand::WallpaperChanger60 => set_wallpaper_changer(60),
         BarCommand::DesktopOn => set_desktop(true),
         BarCommand::DesktopOff => set_desktop(false),
         BarCommand::About => {
@@ -7723,6 +7768,7 @@ unsafe extern "system" fn bar_proc(bar: HWND, msg: u32, wparam: WPARAM, lparam: 
         }
         m if m == crate::wallpaper_browse::WM_BROWSED.id() => {
             crate::display_window::browsed(wparam as u64);
+            crate::display_window::changer_browsed(wparam as u64);
             return 0;
         }
         m if m == WM_QUICK_LAUNCH.id() => {

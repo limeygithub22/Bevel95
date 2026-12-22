@@ -173,13 +173,16 @@ pub enum OwnEntry {
     Command(DesktopCommand),
     /// Opens the Monitor Lines submenu (`bar_menu::monitor_lines_menu`, the bar's own: brief 102).
     MonitorLines,
+    /// Opens the Wallpaper Changer submenu (`bar_menu::wallpaper_changer_menu`).
+    WallpaperChanger,
 }
 
 /// The Bevel95 submenu (`None` a separator), in the bar's Bevel95 submenu's order (PROVISIONAL:
 /// the order and the wording).
-const OWN: [Option<(&str, OwnEntry)>; 7] = [
+const OWN: [Option<(&str, OwnEntry)>; 8] = [
     Some(("Bevel95 Settings", OwnEntry::Command(DesktopCommand::Settings))),
     Some(("Monitor Lines", OwnEntry::MonitorLines)),
+    Some(("Wallpaper Changer", OwnEntry::WallpaperChanger)),
     Some(("Quick Search", OwnEntry::Command(DesktopCommand::QuickSearch))),
     None,
     Some(("Switch to Windows desktop", OwnEntry::Command(DesktopCommand::SwitchToWindowsDesktop))),
@@ -222,7 +225,7 @@ pub fn own_menu_with(desktop_key: bool, find_key: bool, newer: bool) -> Menu {
                     MenuEntry::item(&format!("{label}\t{}", crate::bar_menu::DESKTOP_KEY), None)
                 }
                 Some((label, OwnEntry::Command(DesktopCommand::UpdatePage))) => MenuEntry { bold: true, ..MenuEntry::item(label, None) },
-                Some((label, OwnEntry::MonitorLines)) => MenuEntry::submenu(label, None),
+                Some((label, OwnEntry::MonitorLines | OwnEntry::WallpaperChanger)) => MenuEntry::submenu(label, None),
                 Some((label, _)) => MenuEntry::item(label, None),
                 None => MenuEntry::separator(),
             })
@@ -239,7 +242,7 @@ pub fn own_at(index: usize) -> Option<DesktopCommand> {
 pub fn own_at_for(index: usize, newer: bool) -> Option<DesktopCommand> {
     match own_entry_for(index, newer)? {
         OwnEntry::Command(c) => Some(c),
-        OwnEntry::MonitorLines => None,
+        OwnEntry::MonitorLines | OwnEntry::WallpaperChanger => None,
     }
 }
 
@@ -650,8 +653,11 @@ mod tests {
     fn the_bevel95_submenu_holds_our_own() {
         let m = own_menu(false);
         let labels: Vec<&str> = m.entries.iter().map(|e| e.label.as_str()).collect();
-        assert_eq!(labels, ["Bevel95 Settings", "Monitor Lines", "Quick Search", "", "Switch to Windows desktop", "", "Support Bevel95..."]);
-        assert_eq!(own_at(6), Some(DesktopCommand::Support), "brief 125");
+        assert_eq!(
+            labels,
+            ["Bevel95 Settings", "Monitor Lines", "Wallpaper Changer", "Quick Search", "", "Switch to Windows desktop", "", "Support Bevel95..."]
+        );
+        assert_eq!(own_at(7), Some(DesktopCommand::Support), "brief 125");
         // A newer version known: its entry first, bold, then a separator, the rest as before.
         let n = own_menu_for(false, true);
         assert_eq!((n.entries[0].label.as_str(), n.entries[0].bold), ("Updated version available!", true));
@@ -659,20 +665,21 @@ mod tests {
         assert_eq!(n.entries.len(), m.entries.len() + 2);
         assert_eq!(own_at_for(0, true), Some(DesktopCommand::UpdatePage));
         assert_eq!(own_entry_for(3, true), Some(OwnEntry::MonitorLines));
-        assert_eq!(own_at_for(8, true), Some(DesktopCommand::Support));
+        assert_eq!(own_at_for(9, true), Some(DesktopCommand::Support));
         assert!(m.entries.iter().all(|e| !e.bold));
         // With the bar's key registered, it shows beside the entry, as in the bar's submenu.
-        assert_eq!(own_menu(true).entries[4].label, "Switch to Windows desktop\tCtrl+Win+W");
-        assert_eq!(m.entries[3].kind, EntryKind::Separator);
+        assert_eq!(own_menu(true).entries[5].label, "Switch to Windows desktop\tCtrl+Win+W");
+        assert_eq!(m.entries[4].kind, EntryKind::Separator);
         // Monitor Lines opens the bar's own submenu (brief 102).
         assert_eq!(m.entries[1].kind, EntryKind::Submenu);
         assert_eq!(own_entry(1), Some(OwnEntry::MonitorLines));
         assert_eq!(own_at(0), Some(DesktopCommand::Settings));
         assert_eq!(own_at(1), None);
-        assert_eq!(own_at(2), Some(DesktopCommand::QuickSearch));
-        assert_eq!(own_at(3), None);
-        assert_eq!(own_at(4), Some(DesktopCommand::SwitchToWindowsDesktop));
-        assert_eq!(own_at(5), None);
+        assert_eq!(own_at(2), None, "the Wallpaper Changer submenu");
+        assert_eq!(own_at(3), Some(DesktopCommand::QuickSearch));
+        assert_eq!(own_at(4), None);
+        assert_eq!(own_at(5), Some(DesktopCommand::SwitchToWindowsDesktop));
+        assert_eq!(own_at(6), None);
         // With Undo in the menu, Bevel95's entry is still the last.
         for era in Era::ALL {
             let n = menu(era, false).entries.len() + 1;

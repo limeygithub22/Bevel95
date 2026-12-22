@@ -86,12 +86,21 @@ pub enum BarCommand {
     StartMenuProperties,
     /// Show desktop's 7 menu: Peek at desktop switched (`config::Config::seven_peek`).
     PeekAtDesktop,
+    /// The Wallpaper Changer (`wallpaper_changer_menu`): the next wallpaper, a picture file chosen
+    /// (`ChooseWallpaper`), and the interval (minutes, 0 off).
+    NextWallpaper,
+    ChooseWallpaper,
+    WallpaperChangerOff,
+    WallpaperChanger5,
+    WallpaperChanger15,
+    WallpaperChanger30,
+    WallpaperChanger60,
 }
 
 impl BarCommand {
     /// In the order of their codes: new commands join the end, so the codes that scripts and
     /// tests send to the bar stay what they were.
-    const ALL: [BarCommand; 34] = [
+    const ALL: [BarCommand; 41] = [
         BarCommand::SwitchToWindowsTaskbar,
         BarCommand::Properties,
         BarCommand::Restart,
@@ -126,6 +135,13 @@ impl BarCommand {
         BarCommand::OpenWindowsExplorer,
         BarCommand::StartMenuProperties,
         BarCommand::PeekAtDesktop,
+        BarCommand::NextWallpaper,
+        BarCommand::ChooseWallpaper,
+        BarCommand::WallpaperChangerOff,
+        BarCommand::WallpaperChanger5,
+        BarCommand::WallpaperChanger15,
+        BarCommand::WallpaperChanger30,
+        BarCommand::WallpaperChanger60,
     ];
 
     /// A number standing for the command in a window message (`from_code` reads it back).
@@ -171,6 +187,8 @@ pub enum BarEntry {
     Size,
     /// Opens the Monitor Lines submenu (`monitor_lines_menu`).
     MonitorLines,
+    /// Opens the Wallpaper Changer submenu (`wallpaper_changer_menu`).
+    WallpaperChanger,
     /// Opens the Bevel95 submenu (`own_menu`).
     Bevel95,
     /// Opens the Toolbars submenu (`toolbars_menu`; 98 and 2000).
@@ -220,7 +238,7 @@ fn desktop_entry(own: Own) -> Entry {
 
 /// The Bevel95 submenu: everything of Bevel95's own that the menu held before it, nothing lost
 /// (PROVISIONAL: the order and the wording).
-fn own_entries(own: Own) -> [Entry; 15] {
+fn own_entries(own: Own) -> [Entry; 16] {
     [
         Some(("Bevel95 Settings", BarEntry::Command(BarCommand::Settings))),
         Some(("Theme", BarEntry::Theme)),
@@ -228,6 +246,7 @@ fn own_entries(own: Own) -> [Entry; 15] {
         Some(("Size", BarEntry::Size)),
         // Brief 102 (PROVISIONAL: the name).
         Some(("Monitor Lines", BarEntry::MonitorLines)),
+        Some(("Wallpaper Changer", BarEntry::WallpaperChanger)),
         Some((if own.find_key { "Quick Search\tWin" } else { "Quick Search" }, BarEntry::Command(BarCommand::Find))),
         None,
         Some(("Switch back to Windows\tCtrl+Win+T", BarEntry::Command(BarCommand::SwitchToWindowsTaskbar))),
@@ -251,7 +270,9 @@ fn menu_of<'a>(entries: impl Iterator<Item = &'a Entry>) -> Menu {
             let (name, shortcut) = label.split_once('\t').unwrap_or((label, ""));
             let mut row = match action {
                 BarEntry::Bevel95 => MenuEntry::submenu(name, None),
-                BarEntry::Theme | BarEntry::Colors | BarEntry::Size | BarEntry::MonitorLines | BarEntry::Toolbars => MenuEntry::submenu(tr(name), None),
+                BarEntry::Theme | BarEntry::Colors | BarEntry::Size | BarEntry::MonitorLines | BarEntry::WallpaperChanger | BarEntry::Toolbars => {
+                    MenuEntry::submenu(tr(name), None)
+                }
                 _ => MenuEntry::item(tr(name), None),
             };
             if !shortcut.is_empty() {
@@ -561,6 +582,50 @@ pub fn monitor_lines_at(index: usize) -> Option<Strength> {
     Strength::ALL.get(index).copied()
 }
 
+/// Every interval the Wallpaper Changer offers, in minutes (beside Off, 0).
+pub const WALLPAPER_INTERVALS: [u32; 4] = [5, 15, 30, 60];
+
+/// Its word in settings.txt (`wallpaper_changer`).
+pub fn wallpaper_changer_word(minutes: u32) -> String {
+    if minutes == 0 { "off".to_string() } else { minutes.to_string() }
+}
+
+/// The Wallpaper Changer submenu: Next Wallpaper, choose a picture file, then Off and the
+/// intervals, a bullet on the one in force.
+pub fn wallpaper_changer_menu(current: u32) -> Menu {
+    let mut entries = vec![MenuEntry::item(tr("&Next Wallpaper"), None), MenuEntry::separator()];
+    entries.push(MenuEntry::item(tr("Choose a Wallpaper &File..."), None));
+    entries.push(MenuEntry::separator());
+    for (label, minutes) in [
+        ("&Off", 0),
+        ("Every &5 Minutes", 5),
+        ("Every &15 Minutes", 15),
+        ("Every &30 Minutes", 30),
+        ("Every &Hour", 60),
+    ] {
+        let mut e = MenuEntry::item(tr(label), None);
+        if minutes == current {
+            e.mark = Some(Mark::Bullet);
+        }
+        entries.push(e);
+    }
+    Menu::new(entries)
+}
+
+/// What entry `index` of `wallpaper_changer_menu` does.
+pub fn wallpaper_changer_at(index: usize) -> Option<BarCommand> {
+    match index {
+        0 => Some(BarCommand::NextWallpaper),
+        2 => Some(BarCommand::ChooseWallpaper),
+        4 => Some(BarCommand::WallpaperChangerOff),
+        5 => Some(BarCommand::WallpaperChanger5),
+        6 => Some(BarCommand::WallpaperChanger15),
+        7 => Some(BarCommand::WallpaperChanger30),
+        8 => Some(BarCommand::WallpaperChanger60),
+        _ => None,
+    }
+}
+
 /// The Size submenu: "1×" to "4×", with a bullet on the size in use; the whole sizes in bold
 /// (the menu's own bold, a default entry's), the sizes between them plain.
 pub fn size_menu(current: Scale) -> Menu {
@@ -755,6 +820,7 @@ mod tests {
                 "Colors>",
                 "Size>",
                 "Monitor Lines>",
+                "Wallpaper Changer>",
                 "Quick Search",
                 "-",
                 "Switch back to Windows\tCtrl+Win+T",
@@ -767,12 +833,12 @@ mod tests {
                 "About Bevel95"
             ]
         );
-        assert_eq!(own_entry(on, 13), Some(BarEntry::Command(BarCommand::Support)), "brief 125: beside About");
+        assert_eq!(own_entry(on, 14), Some(BarEntry::Command(BarCommand::Support)), "brief 125: beside About");
         assert_eq!(BarCommand::Support.code(), 20, "a new command joins the end");
         for (i, e) in m.entries.iter().enumerate() {
             assert_eq!(e.kind == EntryKind::Separator, own_entry(on, i).is_none(), "entry {i}");
         }
-        for submenu in [BarEntry::Theme, BarEntry::Colors, BarEntry::Size, BarEntry::MonitorLines] {
+        for submenu in [BarEntry::Theme, BarEntry::Colors, BarEntry::Size, BarEntry::MonitorLines, BarEntry::WallpaperChanger] {
             let i = own_index_of(on, submenu).unwrap();
             assert_eq!(m.entries[i].kind, EntryKind::Submenu);
             assert_eq!(own_entry(on, i), Some(submenu));

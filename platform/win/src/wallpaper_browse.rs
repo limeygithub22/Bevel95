@@ -40,8 +40,9 @@ pub static WM_BROWSED: Private = Private::new("Bevel95.Bar.Browsed");
 static TICKET: AtomicU64 = AtomicU64::new(0);
 /// The file window's thread while it runs (0: none).
 static THREAD: AtomicU32 = AtomicU32::new(0);
-/// The answer of an opening: its ticket and the file's full path (None: Cancel, or nothing usable).
-static ANSWER: Mutex<Option<(u64, Option<String>)>> = Mutex::new(None);
+/// The answer of an opening: its ticket, the file's full path (None: Cancel, or nothing usable),
+/// and whether the Wallpaper Changer asked it (not Display Properties).
+static ANSWER: Mutex<Option<(u64, Option<String>, bool)>> = Mutex::new(None);
 
 /// The kinds of file offered (the PCs' "Background Files", without the HTML pages Active Desktop
 /// needed); a person's own JPEG, PNG and GIF in every look (the owner, 2026-11-21).
@@ -66,12 +67,22 @@ pub fn is_open() -> bool {
 /// Opens the file window over `over` (Display Properties, already disabled by the caller) for
 /// `era`; returns its ticket, or None if it could not start.
 pub fn open(era: Era, over: HWND) -> Option<u64> {
+    open_as(era, over, false)
+}
+
+/// The same for the Wallpaper Changer's Choose a Wallpaper File... (`changer`: its answer is
+/// `answer_changer`'s, never Display Properties').
+pub fn open_changer(era: Era, over: HWND) -> Option<u64> {
+    open_as(era, over, true)
+}
+
+fn open_as(era: Era, over: HWND, changer: bool) -> Option<u64> {
     let ticket = TICKET.fetch_add(1, Ordering::SeqCst) + 1;
     let mut r = RECT::default();
     // SAFETY: a plain query of the bar's own window.
     unsafe { GetWindowRect(over, &mut r) };
     WM_BROWSED.id();
-    let spawned = bevel_winkit::worker::spawn("browse for wallpaper", move || run(era, ticket, r));
+    let spawned = bevel_winkit::worker::spawn("browse for wallpaper", move || run(era, ticket, r, changer));
     match spawned {
         Ok(_) => Some(ticket),
         Err(e) => {
@@ -82,7 +93,7 @@ pub fn open(era: Era, over: HWND) -> Option<u64> {
 }
 
 /// The file window's thread.
-fn run(era: Era, ticket: u64, over: RECT) {
+fn run(era: Era, ticket: u64, over: RECT, changer: bool) {
     // SAFETY: plain query.
     THREAD.store(unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }, Ordering::SeqCst);
     bevel_winkit::com::init();
@@ -125,7 +136,7 @@ fn run(era: Era, ticket: u64, over: RECT) {
         unsafe { DestroyWindow(owner) };
     }
     if let Ok(mut a) = ANSWER.lock() {
-        *a = Some((ticket, path));
+        *a = Some((ticket, path, changer));
     }
     THREAD.store(0, Ordering::SeqCst);
     let bar = crate::bar::BAR_HWND.load(Ordering::SeqCst) as HWND;
@@ -137,12 +148,21 @@ fn run(era: Era, ticket: u64, over: RECT) {
 
 /// The answer of the opening `ticket`, if it is the one wanted (taken once).
 pub fn answer(ticket: u64) -> Option<Option<String>> {
+    take_answer(ticket, false)
+}
+
+/// The same for the Wallpaper Changer's opening.
+pub fn answer_changer(ticket: u64) -> Option<Option<String>> {
+    take_answer(ticket, true)
+}
+
+fn take_answer(ticket: u64, changer: bool) -> Option<Option<String>> {
     if ticket != TICKET.load(Ordering::SeqCst) {
         return None;
     }
     let mut a = ANSWER.lock().ok()?;
     match a.take() {
-        Some((t, path)) if t == ticket => Some(path),
+        Some((t, path, c)) if t == ticket && c == changer => Some(path),
         other => {
             *a = other;
             None
@@ -234,10 +254,14 @@ mod tests {
     #[test]
     fn an_answer_of_an_earlier_opening_is_dropped() {
         let t = TICKET.fetch_add(1, Ordering::SeqCst) + 1;
-        *ANSWER.lock().unwrap() = Some((t, Some("C:\\x.png".into())));
+        *ANSWER.lock().unwrap() = Some((t, Some("C:\\x.png".into()), false));
         assert_eq!(answer(t), Some(Some("C:\\x.png".into())));
         assert_eq!(answer(t), None, "taken once");
-        *ANSWER.lock().unwrap() = Some((t, Some("C:\\y.png".into())));
+        // The Wallpaper Changer's answer is only its own.
+        *ANSWER.lock().unwrap() = Some((t, Some("C:\\z.png".into()), true));
+        assert_eq!(answer(t), None);
+        assert_eq!(answer_changer(t), Some(Some("C:\\z.png".into())));
+        *ANSWER.lock().unwrap() = Some((t, Some("C:\\y.png".into()), false));
         close();
         assert_eq!(answer(t), None, "after close: dropped");
     }

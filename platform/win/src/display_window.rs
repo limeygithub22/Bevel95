@@ -453,6 +453,67 @@ fn activate_items(part: items::Part) {
     }
 }
 
+/// The Wallpaper Changer: the next wallpaper of the look in use, put in effect and saved. An
+/// open Display Properties window follows it (its Apply stays gray).
+pub fn advance_wallpaper() {
+    let Some(style) = with_app(|app| app.bar_style) else { return };
+    if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) {
+        let next = display::next_wallpaper(&xp_choice(), Era::Win2000, true);
+        put_in_effect_xp(next.clone());
+        follow_open_window(next);
+    } else if let Some(era) = with_app(|app| app.era) {
+        let next = display::next_wallpaper(&choice(era), era, false);
+        put_in_effect(era, next.clone());
+        follow_open_window(next);
+    }
+}
+
+/// An open Display Properties window shows `choice`, which is in effect now.
+fn follow_open_window(choice: Choice) {
+    if kit::hwnd::<DisplayHost>().is_some() {
+        kit::update::<DisplayHost>(move |h| h.form.props.set_applied(choice));
+    }
+}
+
+/// The Wallpaper Changer's Choose a Wallpaper File...: Windows' file window over the desktop (its
+/// own thread, `wallpaper_browse`); a picture chosen becomes the look's wallpaper.
+pub fn pick_wallpaper() {
+    if wallpaper_browse::is_open() {
+        return;
+    }
+    let Some((style, era)) = with_app(|app| (app.bar_style, app.era)) else { return };
+    let era = if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) { Era::Win2000 } else { era };
+    let over = match kit::hwnd::<DisplayHost>() {
+        Some(hwnd) => hwnd,
+        None => bar::BAR_HWND.load(std::sync::atomic::Ordering::SeqCst) as _,
+    };
+    if wallpaper_browse::open_changer(era, over).is_some() {
+        log("Wallpaper Changer: Windows' file window opened");
+    }
+}
+
+/// The Wallpaper Changer's file window has gone (`wallpaper_browse::WM_BROWSED`): the picture
+/// chosen becomes the look's wallpaper, read on its own thread like any person's own picture.
+pub fn changer_browsed(ticket: u64) {
+    let Some(Some(path)) = wallpaper_browse::answer_changer(ticket) else { return };
+    if !display::is_own(&path) {
+        cannot_be_shown(picture_file::Refused::Unreadable);
+        return;
+    }
+    let Some(style) = with_app(|app| app.bar_style) else { return };
+    if matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune) {
+        let mut c = xp_choice();
+        c.wallpaper = Some(path);
+        put_in_effect_xp(c.clone());
+        follow_open_window(c);
+    } else if let Some(era) = with_app(|app| app.era) {
+        let mut c = choice(era);
+        c.wallpaper = Some(path);
+        put_in_effect(era, c.clone());
+        follow_open_window(c);
+    }
+}
+
 /// Properties on the desktop's menu (or Alt+Enter on it): Display Properties, or Windows' own
 /// display settings when Bevel95 Settings says so (`windows_display_settings`).
 pub fn open_from_desktop() {

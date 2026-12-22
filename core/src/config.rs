@@ -64,6 +64,9 @@ pub struct Config {
     /// Bevel95's Display Properties (Bevel95 Settings, Desktop page). Off unless switched on; the
     /// name it had for a day in 2026-11-19 (the same meaning), written only when it changes.
     pub windows_display_settings: bool,
+    /// The Wallpaper Changer (`wallpaper_changer`): 0 off, or the minutes between wallpapers (5,
+    /// 15, 30, 60). Off unless chosen; written only when it changes.
+    pub wallpaper_changer: u32,
     /// Monitor Lines (the Bevel95 menu; Quick Search): the faint dark lines of an old monitor over
     /// the bar's screen, at whole sizes from 2 up (`monitor_lines`). A file without the line: off.
     /// Kept as it is at every size, also where the lines cannot show. Its line is written only
@@ -346,6 +349,7 @@ impl Default for Config {
             quick_launch: None,
             pointers: None,
             windows_display_settings: false,
+            wallpaper_changer: 0,
             monitor_lines: crate::monitor_lines::Strength::Off,
             // On by default since the owner's change of 2026-11-25 (the row shows only when a
             // window has two tabs or more, so a window looks as always until then): over the file
@@ -454,6 +458,10 @@ clock_dst = yes
 # Your own desktop icons stay underneath, untouched. With windows_display_settings = yes the
 # desktop's Properties opens Windows' own display settings instead of Display Properties.
 desktop = yes
+
+# The Wallpaper Changer: off (the default) or the minutes between wallpapers: 5, 15, 30 or 60.
+# The Bevel95 menu's Wallpaper Changer writes it.
+wallpaper_changer = off
 
 # Tabs in folder windows (Bevel95's own): folder_tabs = over_files (the default), under_address,
 # under_menu, above_menu or off; folder_tabs_close = tab (an X on each tab, the default) or end
@@ -569,6 +577,11 @@ pub fn parse(text: &str) -> (Config, Vec<String>) {
             "colors" => match Depth::from_setting(&value) {
                 Some(depth) => config.colors = depth,
                 None => warn("colors must be true, 256 or 16"),
+            },
+            "wallpaper_changer" => match value.as_str() {
+                "off" | "0" => config.wallpaper_changer = 0,
+                "5" | "15" | "30" | "60" => config.wallpaper_changer = value.parse().unwrap_or(0),
+                _ => warn("wallpaper_changer must be off, 5, 15, 30 or 60"),
             },
             "monitor_lines" => match crate::monitor_lines::Strength::from_setting(&value) {
                 Some(strength) => config.monitor_lines = strength,

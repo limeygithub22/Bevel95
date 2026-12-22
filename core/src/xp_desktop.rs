@@ -234,12 +234,18 @@ pub fn ground_for(w: i32, h: i32, screens: &[Rect], upscaled: bool, choice: &cra
     }
     let mut fb = Framebuffer::new(w.max(0), h.max(0), DESKTOP);
     let kept;
+    let bundled;
     let src: &Picture = if bliss {
         let Some(b) = wallpaper_source(w, h) else { return fb };
         kept = b;
         &kept
+    } else if let Some(p) = choice.wallpaper_in(Era::Win2000).and_then(crate::display::Wallpaper::picture) {
+        // One of Windows 2000's own BMPs (the Wallpaper Changer under the XP style).
+        bundled = p;
+        &bundled
     } else {
-        match choice.own().and(read) {
+        // A person's own picture, or one of Windows 2000's JPEGs (read on its own thread).
+        match read.filter(|_| choice.to_read(Era::Win2000).is_some()) {
             Some(p) => p,
             None => return fb,
         }

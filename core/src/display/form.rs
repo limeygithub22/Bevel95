@@ -505,10 +505,10 @@ impl DisplayProperties {
         d.patterns = None;
         d.wallpapers = List { rect: xp::LIST, row_h: xp::ROW, rows: 0, sel: 0, top: 0 };
         d.own = applied.own().map(str::to_string).into_iter().collect();
-        d.fill_wallpapers();
-        d.focus = Part::List(Which::Wallpaper);
         d.shown = applied;
         d.shown.pattern = None;
+        d.fill_wallpapers();
+        d.focus = Part::List(Which::Wallpaper);
         d.sync_lists();
         d.applied = d.shown.clone();
         d
@@ -660,7 +660,12 @@ impl DisplayProperties {
         }
         let w = match self.shown.own() {
             Some(path) => Some(path.to_string()),
-            None if self.xp => self.shown.wallpaper.clone().filter(|v| v == display::BLISS),
+            None if self.xp => self
+                .shown
+                .wallpaper
+                .clone()
+                .filter(|v| v == display::BLISS)
+                .or_else(|| self.shown.wallpaper_in(era).map(|w| w.name.to_string())),
             None => self.shown.wallpaper_in(era).map(|w| w.name.to_string()),
         };
         self.wallpapers.sel = w.as_ref().and_then(|v| self.wallpaper_values.iter().position(|x| x.as_ref() == Some(v))).unwrap_or(0);
@@ -682,7 +687,7 @@ impl DisplayProperties {
     /// selected entry by its value.
     fn fill_wallpapers(&mut self) {
         let selected = self.wallpaper_values.get(self.wallpapers.sel).cloned().flatten();
-        let entries = if self.xp { xp::entries(&self.own) } else { wallpaper_entries(self.era, &self.own) };
+        let entries = if self.xp { xp::entries(&self.own, self.shown.wallpaper.as_deref()) } else { wallpaper_entries(self.era, &self.own) };
         self.wallpaper_names = entries.iter().map(|e| e.0.clone()).collect();
         self.wallpaper_values = entries.iter().map(|e| e.1.clone()).collect();
         self.wallpaper_kinds = entries.iter().map(|e| e.2).collect();
@@ -772,6 +777,14 @@ impl DisplayProperties {
     /// Shows `choice` on the page as if chosen there (tests, the owner's sheet).
     pub fn set_shown(&mut self, choice: Choice) {
         self.shown = choice;
+        self.sync_lists();
+    }
+
+    /// Shows `choice` and has it in effect (the Wallpaper Changer changed the desktop while the
+    /// window was open): Apply goes gray.
+    pub fn set_applied(&mut self, choice: Choice) {
+        self.shown = choice.clone();
+        self.applied = choice;
         self.sync_lists();
     }
 
@@ -2096,9 +2109,10 @@ mod tests {
         for part in [Part::Tab(0), Part::List(Which::Wallpaper), Part::Browse, Part::ShowList, Part::ColorButton, Part::CustomizeDesktop, Part::Ok] {
             assert!(w.rect(part).is_some(), "{part:?}");
         }
-        // A picture the XP list does not know is (None).
-        let w = xp_window(Choice { wallpaper: Some("Forest".into()), ..display::xp_default() });
-        assert_eq!(w.props.selected(Which::Wallpaper), Some(0));
+        // A Windows 2000 wallpaper the Wallpaper Changer chose shows in the list while chosen.
+        let w = xp_window(Choice { wallpaper: Some("Greenstone".into()), ..display::xp_default() });
+        assert_eq!(w.props.wallpaper_names, ["(None)", "Bliss", "Greenstone"]);
+        assert_eq!(w.props.selected(Which::Wallpaper), Some(2));
     }
 
     #[test]

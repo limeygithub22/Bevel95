@@ -93,6 +93,9 @@ pub enum Kind {
     /// The Monitor Lines submenu (the bar's and the desktop's Bevel95 menus): entry i is
     /// `bar_menu::monitor_lines_at(i)`.
     MonitorLines,
+    /// The Wallpaper Changer submenu (the bar's and the desktop's Bevel95 menus): entry i is
+    /// `bar_menu::wallpaper_changer_at(i)`.
+    WallpaperChanger,
     /// An app's windows: entry i brings window i to the front.
     Windows(Vec<u64>),
     /// A task button's right-click menu for its one window: entries are `window_menu` ones.
@@ -1073,6 +1076,12 @@ fn submenu_of(level: usize, index: usize) -> Option<(Kind, Menu, MenuStyle)> {
             Kind::DesktopOwn(newer) if bevel_core::desktop::own_entry_for(index, *newer) == Some(bevel_core::desktop::OwnEntry::MonitorLines) => {
                 Want::Ready(Kind::MonitorLines, bar_menu::monitor_lines_menu(app.monitor_lines, app.scale), MenuStyle::Popup)
             }
+            Kind::BarOwn(own) if bar_menu::own_entry(*own, index) == Some(BarEntry::WallpaperChanger) => {
+                Want::Ready(Kind::WallpaperChanger, bar_menu::wallpaper_changer_menu(app.wallpaper_changer), MenuStyle::Popup)
+            }
+            Kind::DesktopOwn(newer) if bevel_core::desktop::own_entry_for(index, *newer) == Some(bevel_core::desktop::OwnEntry::WallpaperChanger) => {
+                Want::Ready(Kind::WallpaperChanger, bar_menu::wallpaper_changer_menu(app.wallpaper_changer), MenuStyle::Popup)
+            }
             Kind::Desktop => match bevel_core::desktop::entry_at_with_undo(app.era, DESKTOP_UNDO.load(std::sync::atomic::Ordering::SeqCst), index)? {
                 bevel_core::desktop::Entry::ArrangeIcons => {
                     Want::Ready(Kind::DesktopArrange, bevel_core::desktop::arrange_menu(crate::desktop::auto_arrange()), MenuStyle::Popup)
@@ -1929,6 +1938,10 @@ fn choose(level: usize, index: usize) {
         },
         Kind::MonitorLines => match bar_menu::monitor_lines_at(index) {
             Some(_) => Action::MonitorLines(index),
+            None => return,
+        },
+        Kind::WallpaperChanger => match bar_menu::wallpaper_changer_at(index) {
+            Some(command) => Action::BarCommand(command, false),
             None => return,
         },
         Kind::Windows(windows) => match windows.get(index) {

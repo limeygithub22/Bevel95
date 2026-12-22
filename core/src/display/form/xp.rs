@@ -50,8 +50,17 @@ const BITMAP_SEL_ART: crate::art::Pic = crate::art::pic("xp/display-bitmap-sel",
 
 /// The Background list's entries: "(None)", Bliss (a bitmap, as XP listed it), then the person's own
 /// pictures in the order they came (as Windows 98's list added one; XP's capture shows none).
-pub(super) fn entries(own: &[String]) -> Vec<(String, Option<String>, Kind)> {
+pub(super) fn entries(own: &[String], classic: Option<&str>) -> Vec<(String, Option<String>, Kind)> {
     let mut list = vec![(NONE.to_string(), None, Kind::None), (display::BLISS.to_string(), Some(display::BLISS.to_string()), Kind::Bitmap)];
+    // A Windows 2000 wallpaper the Wallpaper Changer chose: in the list while it is chosen, so
+    // that the page shows it (Bliss and the person's own pictures stay XP's own list).
+    if let Some(name) = classic
+        && name != display::BLISS
+        && let Some(w) = display::wallpaper(crate::theme::Era::Win2000, name)
+    {
+        let kind = if w.is_jpeg() { Kind::Picture } else { Kind::Bitmap };
+        list.push((w.name.to_string(), Some(w.name.to_string()), kind));
+    }
     for path in own {
         let ending = path.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
         let kind = if matches!(ending.as_str(), "bmp" | "dib") { Kind::Bitmap } else { Kind::Picture };
@@ -178,8 +187,21 @@ impl DisplayProperties {
         let mut screen = Framebuffer::new(SCREEN.w, SCREEN.h, DESKTOP);
         let layer = if self.shown.wallpaper.as_deref() == Some(display::BLISS) {
             bliss_layer(self.shown.show)
+        } else if let Some(l) = self.read_now().cloned() {
+            Some(l)
         } else {
-            self.read_now().cloned()
+            let bmp = self.shown.wallpaper_in(crate::theme::Era::Win2000);
+            let key = bmp.map(|w| (w.name, self.shown.show));
+            let mut cache = self.bmp_layer.borrow_mut();
+            match key {
+                Some(key) => {
+                    if cache.as_ref().map(|(k, _)| *k) != Some(key) {
+                        *cache = bmp.and_then(|w| w.picture()).map(|p| (key, monitor_layer(&p, key.1)));
+                    }
+                    cache.as_ref().map(|(_, l)| l.clone())
+                }
+                None => None,
+            }
         };
         if let Some(l) = layer {
             for (i, &p) in l.pixels.iter().enumerate() {

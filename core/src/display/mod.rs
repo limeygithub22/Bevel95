@@ -187,6 +187,33 @@ pub fn wallpaper(era: Era, name: &str) -> Option<&'static Wallpaper> {
     wallpapers(era).into_iter().find(|w| w.name == name)
 }
 
+/// The wallpapers the Wallpaper Changer cycles through for a look: the look's own, or (`xp`)
+/// Bliss and Windows 2000's own under the XP style, in Windows' order of the list.
+pub fn changer_names(era: Era, xp: bool) -> Vec<String> {
+    let mut names: Vec<String> = if xp {
+        std::iter::once(BLISS.to_string()).chain(wallpapers(Era::Win2000).into_iter().map(|w| w.name.to_string())).collect()
+    } else {
+        wallpapers(era).into_iter().map(|w| w.name.to_string()).collect()
+    };
+    names.sort_by(|a, b| windows_order(a, b));
+    names
+}
+
+/// What the Wallpaper Changer chooses next: the wallpaper after `choice`'s in `changer_names`, or
+/// the first when it has none of the list (or a person's own picture). Its way of showing and its
+/// pattern stay as `choice` has them.
+pub fn next_wallpaper(choice: &Choice, era: Era, xp: bool) -> Choice {
+    let names = changer_names(era, xp);
+    let at = choice.wallpaper.as_deref().and_then(|c| names.iter().position(|n| n == c));
+    let next = match at {
+        Some(i) => names.get((i + 1) % names.len()),
+        None => names.first(),
+    };
+    let mut out = choice.clone();
+    out.wallpaper = next.cloned();
+    out
+}
+
 /// A pattern: its name and its eight rows (top to bottom, bit 7 the left pixel).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pattern {
@@ -884,6 +911,9 @@ pub fn parse_xp(text: &str) -> Choice {
                 choice.wallpaper = Some(value.to_string());
             } else if value.eq_ignore_ascii_case(BLISS) {
                 choice.wallpaper = Some(BLISS.to_string());
+            } else if let Some(w) = wallpapers(Era::Win2000).into_iter().find(|w| w.name.eq_ignore_ascii_case(value)) {
+                // One of Windows 2000's own, which the Wallpaper Changer chose under the XP style.
+                choice.wallpaper = Some(w.name.to_string());
             } else {
                 return xp_default();
             }
