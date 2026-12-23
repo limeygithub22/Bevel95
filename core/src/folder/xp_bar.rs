@@ -20,6 +20,12 @@
 //! - The Address band: "Address" in 7F7C73, the combo box with a 7F9DB9 border and luna's
 //!   ComboButton, the place's picture and text, then Go (shell32 230, 231 under the pointer).
 //!
+//! Under the Plex style (`core::plex`) the same layout is drawn in Plex's colours and pictures
+//! (Longhorn 3683/4008/4029: the whole rebar, its menu band, buttons band and address band, is
+//! Plex's blue ToolbarBackground with white letters; the buttons are Plex's light blue frames;
+//! the cream lines, the separator lines and the line before the flag stay out; the address
+//! box's border is Plex's combo blue; the flag keeps its white box).
+//!
 //! The window's contents are laid out for the classic frame (`luna`): every rectangle here is in
 //! the classic picture's coordinates, the rebar starting where 2000's does (one row under the
 //! classic caption), which is XP's row 30 once the frame has moved the picture down.
@@ -47,6 +53,12 @@ const GRAY_TEXT: u32 = 0xFFAC_A899;
 const LABEL: u32 = 0xFF7F_7C73;
 const SEPARATOR: u32 = 0xFFCA_C6AF;
 const COMBO_BORDER: u32 = 0xFF7F_9DB9;
+
+/// Plex's own colours on its blue rebar: the grayed toolbar names, the Views arrow's light blue
+/// (white while lit), the address box's border (Plex's ComboButton's corner).
+const PLEX_GRAY_TEXT: u32 = 0xFFA8_C0E0;
+const PLEX_GLYPH: u32 = 0xFFA2_BDEB;
+const PLEX_COMBO_BORDER: u32 = 0xFF5E_90C9;
 
 /// The menu titles: from 2 inside the frame, each its name plus 8 on either side, 19 rows from the
 /// band's second row; the name's letters 4 rows down.
@@ -332,15 +344,20 @@ fn frame_state(hot: bool, pressed: bool, checked: bool) -> Option<i32> {
 
 /// Paints XP's rebar and its bands (the address bar's own contents come after, `paint_address`).
 pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, ch: &Chrome, titles: &[&str], s: &State) {
+    let plex = crate::plex::active();
     let r = ch.rebar;
     lay(fb, Part::Rebar, 1, 0, (0, 0, 0, 4), r);
-    for band in [ch.menu_band, ch.tool_band] {
-        fb.hline(r.x, band.bottom(), r.w, LINE_DARK);
-        fb.hline(r.x, band.bottom() + 1, r.w, WHITE);
+    if !plex {
+        for band in [ch.menu_band, ch.tool_band] {
+            fb.hline(r.x, band.bottom(), r.w, LINE_DARK);
+            fb.hline(r.x, band.bottom() + 1, r.w, WHITE);
+        }
     }
     // The flag in its white box, after a line.
     let t = ch.throbber;
-    fb.vline(t.x - 1, t.y, t.h, LINE_DARK);
+    if !plex {
+        fb.vline(t.x - 1, t.y, t.h, LINE_DARK);
+    }
     fb.fill(t, WHITE);
     lay(fb, Part::Throbber, 1, 0, (0, 0, 0, 0), Rect::new(t.x + FLAG_X, t.y, 22, 22));
     // The menu titles, cut off before the flag's line.
@@ -355,14 +372,16 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, ch: &Chrome, titles: &[&str], 
         if lit {
             band.fill(local, hot_fill);
         }
-        let color = if lit { WHITE } else { BLACK };
+        let color = if lit || plex { WHITE } else { BLACK };
         font.draw_label(&mut band, (local.x + TITLE_PAD, local.y + 3), label, i32::MAX, color, s.show_keys);
     }
     fb.blit(&band, mb.x, mb.y);
     // The Standard Buttons.
     let tb = ch.tool_band;
-    for sep in &ch.separators {
-        fb.vline(sep.x + 2, tb.y + 2, tb.h - 3, SEPARATOR);
+    if !plex {
+        for sep in &ch.separators {
+            fb.vline(sep.x + 2, tb.y + 2, tb.h - 3, SEPARATOR);
+        }
     }
     for b in &ch.buttons {
         let grayed = s.grayed.contains(&b.tool);
@@ -401,24 +420,34 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, ch: &Chrome, titles: &[&str], 
             }
         }
         if b.tool == Tool::Views {
-            // The black arrow of a button that is all one drop-down.
+            // The black arrow of a button that is all one drop-down (Plex's light blue on its blue
+            // rebar, white while lit).
+            let arrow = if plex {
+                if hot || pressed || checked || open { WHITE } else { PLEX_GLYPH }
+            } else {
+                BLACK
+            };
             for row in 0..3 {
-                fb.hline(b.main.x + 30 + row + shift, b.main.y + 18 + row + shift, 5 - 2 * row, BLACK);
+                fb.hline(b.main.x + 30 + row + shift, b.main.y + 18 + row + shift, 5 - 2 * row, arrow);
             }
         }
         if has_name(b.tool) {
             let (x, y) = (b.main.x + name_x(b.tool), b.main.y + NAME_Y);
             if grayed {
-                font.draw(fb, x + 1, y + 1, b.tool.label(), WHITE);
-                font.draw(fb, x, y, b.tool.label(), GRAY_TEXT);
+                if plex {
+                    font.draw(fb, x, y, b.tool.label(), PLEX_GRAY_TEXT);
+                } else {
+                    font.draw(fb, x + 1, y + 1, b.tool.label(), WHITE);
+                    font.draw(fb, x, y, b.tool.label(), GRAY_TEXT);
+                }
             } else {
                 // Held down the name turns white (luna's pressed text, `folder-toolbar-pressed-folders`).
-                font.draw(fb, x + shift, y + shift, b.tool.label(), if pressed { WHITE } else { BLACK });
+                font.draw(fb, x + shift, y + shift, b.tool.label(), if pressed || plex { WHITE } else { BLACK });
             }
         }
     }
     // The Address band's name and Go.
-    font.draw_label(fb, ch.label_at, "A&ddress", i32::MAX, LABEL, s.show_keys);
+    font.draw_label(fb, ch.label_at, "A&ddress", i32::MAX, if plex { WHITE } else { LABEL }, s.show_keys);
     if let Some(g) = ch.go {
         let lit = s.hot_go || s.pressed_go;
         if let Some(st) = frame_state(s.hot_go, s.pressed_go, false) {
@@ -426,7 +455,7 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, ch: &Chrome, titles: &[&str], 
         }
         let shift = i32::from(s.pressed_go);
         lay(fb, Part::Go, 2, i32::from(lit), (0, 0, 0, 0), Rect::new(g.x + 3 + shift, g.y + 1 + shift, 20, 20));
-        font.draw(fb, g.x + 27 + shift, g.y + 4 + shift, "Go", BLACK);
+        font.draw(fb, g.x + 27 + shift, g.y + 4 + shift, "Go", if plex { WHITE } else { BLACK });
     }
 }
 
@@ -437,7 +466,8 @@ pub fn paint_address(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, ch: &Ch
     let _ = theme;
     let combo = ch.combo;
     fb.fill(combo, WHITE);
-    fb.frame(combo, COMBO_BORDER, COMBO_BORDER);
+    let border = if crate::plex::active() { PLEX_COMBO_BORDER } else { COMBO_BORDER };
+    fb.frame(combo, border, border);
     let inside = ch.combo_inside();
     let font = fonts.regular;
     let text_clip = Rect::new(inside.x, inside.y, (ch.combo_button.x - inside.x).max(0), inside.h);

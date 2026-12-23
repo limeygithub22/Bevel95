@@ -20,9 +20,10 @@ The outputs:
   and picks them while the Plex style is active (only when the picture has the same length as
   XP's, so every master here is cut or fitted to XP's shape).
 
-Plex's own pictures that do not fit XP's shapes and are left as they are (folders' rebar and
-toolbar buttons, the combo glyph, the menu group button): the XP folder window keeps XP's
-cream toolbar under Plex.
+Plex's folder window pictures are fitted to XP's shapes too: the blue ToolbarBackground as the
+rebar (320x13), the light blue toolbar buttons, the split dropdown and its glyph, and the combo
+glyph (10x28). Plex's own menu group button (29x63) does not fit XP's shape and is left as it
+is; the Plex folder window's text colours are Plex's (`core::folder::xp_bar`).
 """
 import os
 import stat
@@ -200,6 +201,22 @@ def fit_states(im, n, dw, dh):
     for i, st in enumerate(states(im, n)):
         out.paste(resize_area(st, dw, dh), (0, i * dh))
     return out
+
+
+def fit_states_at(im, offsets, h, dw, dh):
+    """`im`'s states cut at row `y` in `offsets`, each `h` rows tall, resampled to `dw` x `dh`,
+    stacked again, one under the other."""
+    out = Image.new("RGBA", (dw, dh * len(offsets)))
+    for i, y in enumerate(offsets):
+        out.paste(resize_area(im.crop((0, y, im.width, y + h)), dw, dh), (0, i * dh))
+    return out
+
+
+def folder_rebar(ms):
+    """XP's rebar shape 320x13 from Plex's ToolbarBackground 314x11: Plex's blue gradient
+    (brighter in the middle), every row the same; XP's theme engine stretches it over the whole
+    rebar, the menu band, the buttons band and the address band."""
+    return resize_area(load(ms, "PLEX_TOOLBARBACKGROUND_BMP"), 320, 13)
 
 
 def up4(im):
@@ -566,18 +583,16 @@ def main():
     shaft = resize_area(load(ms, "PLEX_SCROLLSHAFTHORIZONTAL_BMP"), 17, 17)
     save(PLEX, "scroll-track-h", stacked([shaft] * 4), (17, 68))
 
-    # ---- The folder window ----
-    # (the rebar, its buttons and the combo glyph keep their own Plex sizes: they are not XP's
-    # shapes, so the Plex folder window keeps XP's cream toolbar)
-    save(PLEX, "folder-rebar", load(ms, "PLEX_TOOLBARBACKGROUND_BMP"))
-    save(PLEX, "folder-button", load(ms, "PLEX_TOOLBARBUTTONS_BMP"))
-    save(PLEX, "folder-split", load(ms, "PLEX_TOOLBARBUTTONSSPLIT_BMP"))
-    # (the split dropdown IS XP's shape 11x138, but the Views button's other half is XP's cream
-    # one: XP's dropdown keeps the button whole)
-    save(PLEX, "folder-split-dropdown", rgba_file(os.path.join(XP, "folder-split-dropdown.rgba"), 11, 138), (11, 138))
+    # ---- The folder window (all fitted to XP's shapes: the blue rebar, its light blue buttons) ----
+    save(PLEX, "folder-rebar", folder_rebar(ms), (320, 13))
+    save(PLEX, "folder-button", fit_states(load(ms, "PLEX_TOOLBARBUTTONS_BMP"), 6, 20, 23), (20, 138))
+    save(PLEX, "folder-split", fit_states(load(ms, "PLEX_TOOLBARBUTTONSSPLIT_BMP"), 6, 24, 23), (24, 138))
+    save(PLEX, "folder-split-dropdown", load(ms, "PLEX_TOOLBARBUTTONSSPLITDROPDOWN_BMP"), (11, 138))
     save(PLEX, "folder-split-glyph", load(ms, "PLEX_TOOLBARBUTTONSSPLITDROPDOWNGLYPH_BMP"), (5, 18))
-    save(PLEX, "folder-combo-button", load(ms, "PLEX_COMBOBUTTON_BMP"))
-    save(PLEX, "folder-combo-glyph", load(ms, "PLEX_COMBOBUTTONGLYPH_BMP"))
+    save(PLEX, "folder-combo-button", load(ms, "PLEX_COMBOBUTTON_BMP"), (15, 64))
+    # Plex's combo glyph is 13x37: 4 states starting at rows 0, 9, 18 and 27, each 9 rows tall;
+    # XP's shape is 10x28 (4 states of 7).
+    save(PLEX, "folder-combo-glyph", fit_states_at(load(ms, "PLEX_COMBOBUTTONGLYPH_BMP"), [0, 9, 18, 27], 9, 10, 7), (10, 28))
     header = load(ms, "PLEX_LISTVIEWHEADER_BMP")  # 18x90, 5 states: XP's 3 cut from the first 3
     save(PLEX, "folder-header-item", header.crop((0, 0, 18, 54)), (18, 54))
     save(PLEX, "folder-header-back", load(ms, "PLEX_LISTVIEWHEADERBACKGROUND_BMP"), (1, 17))

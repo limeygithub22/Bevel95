@@ -102,11 +102,13 @@ pub(crate) const ENTRIES: &[Entry] = &[
     plex_xp("xp/scroll-track-h", include_bytes!("../assets/plex/scroll-track-h.rgba")),
 
     // ---- The folder window (`core::folder`) ----
-    // ToolbarButtonsSplitDropdown 11x138 (6 states of 23), its arrow 5x18 (6 of 3); ComboButton
-    // 15x64; ListViewHeader's item 18x54 (3 states of 18) and the background right of the last
-    // column 1x17; Tab.TopTabItem 18x90 (5 states of 18); TreeView's glyph 9x18. (The rebar and
-    // its buttons keep Plex's own 314x11, 22x138 and 20x138 sizes: not XP's shapes, so the Plex
-    // folder window keeps XP's cream toolbar.)
+    // The rebar 320x13: Plex's blue ToolbarBackground (314x11, brighter in the middle) fitted to
+    // XP's shape; its letters are white (`core::folder::xp_bar`). ToolbarButtons 20x138 and
+    // ToolbarButtonsSplit 24x138, fitted from Plex's 22x138 and 20x138 (6 states of 23); the split
+    // dropdown 11x138 (already XP's shape) and its arrow 5x18 (6 of 3); ComboButton 15x64 and its
+    // glyph 10x28 (4 of 7, fitted from Plex's 13x37); ListViewHeader's item 18x54 (3 states of 18)
+    // and the background right of the last column 1x17; Tab.TopTabItem 18x90 (5 states of 18);
+    // TreeView's glyph 9x18.
     plex_xp("xp/folder-rebar", include_bytes!("../assets/plex/folder-rebar.rgba")),
     plex_xp("xp/folder-button", include_bytes!("../assets/plex/folder-button.rgba")),
     plex_xp("xp/folder-split", include_bytes!("../assets/plex/folder-split.rgba")),
