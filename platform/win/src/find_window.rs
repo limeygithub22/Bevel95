@@ -162,7 +162,7 @@ fn sharp_side(framed: bool) -> Option<(i32, bevel_core::theme::BarStyle)> {
     match style {
         BarStyle::Seven if framed && bevel_core::aero_controls::upscaled() => Some((side, style)),
         BarStyle::Vista if framed && bevel_core::aero_controls::vista_upscaled() => Some((side, style)),
-        BarStyle::Xp if scale.whole_number().is_some_and(|w| w > 1) && bevel_core::luna::upscaled() => Some((side, style)),
+        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex if scale.whole_number().is_some_and(|w| w > 1) && bevel_core::luna::upscaled() => Some((side, style)),
         _ => None,
     }
 }

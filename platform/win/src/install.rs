@@ -1358,7 +1358,7 @@ fn close_open_programs(dir: &Path, job: bevel_core::setup_close::Job) -> crate::
     let settings = bevel_core::config::parse(&state_file::read(&dir.join("settings.txt")).text().unwrap_or_default()).0;
     SETUP_STYLE.with(|s| s.set(settings.bar_style));
     // Under XP's style Setup's windows wear the 2000 look inside XP's frame (`setup_look`).
-    let era = if settings.bar_style == bevel_core::theme::BarStyle::Xp || settings.bar_style == bevel_core::theme::BarStyle::Zune { Era::Win2000 } else { settings.era };
+    let era = if matches!(settings.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex) { Era::Win2000 } else { settings.era };
     crate::setup_close::close_programs(dir, job, era, || {
         let (_, dpi) = bevel_winkit::look::main_screen();
         setup_look(era, settings.colors, bevel_core::scale::Scale::whole(scale_for_dpi(dpi)))

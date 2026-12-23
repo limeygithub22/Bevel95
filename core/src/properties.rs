@@ -833,7 +833,7 @@ impl Properties {
     /// Whether the 7 style is shown: every size is Windows 7's own rule there (brief 118), so the
     /// box and "Drawn as" act on nothing and are grey.
     fn xp(&self) -> bool {
-        self.values.bar_style == BarStyle::Xp || self.values.bar_style == BarStyle::Zune
+        self.values.bar_style == BarStyle::Xp || self.values.bar_style == BarStyle::Zune || self.values.bar_style == BarStyle::Plex
     }
 
     fn seven(&self) -> bool {
@@ -1574,7 +1574,7 @@ fn first_control(era: Era, page: Page, values: &Values) -> Part {
         Page::Theme => Part::LookList,
         Page::OwnTaskbar => Part::WinKey(values.windows_key),
         Page::Programs => Part::Shown(values.programs),
-        p => controls(era, values.bar_style == BarStyle::Xp || values.bar_style == BarStyle::Zune, p)[0],
+        p => controls(era, values.bar_style == BarStyle::Xp || values.bar_style == BarStyle::Zune || values.bar_style == BarStyle::Plex, p)[0],
     }
 }
 
