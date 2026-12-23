@@ -1,35 +1,40 @@
 #!/usr/bin/env python3
-"""Builds the Zune art masters (art/assets/zune/*.rgba) from the real Zune desktop theme.
+"""Builds the Plex art masters (art/assets/plex/*.rgba and art/assets/plex4/*.rgba) from the
+real Longhorn "Plex" desktop theme (the Plex M4 port: `Plex.msstyles` and
+`Shell/NormalColor/Shellstyle.dll` of the Plex theme zip).
 
-Source: the Zune theme files `Zune.msstyles` and `Shell/NormalColor/ShellStyle.dll` of
-https://github.com/listumps/wine_themes (folder `Zune`), Microsoft's Windows XP Zune visual
-style. Run it with a checkout of that folder:
+Run it with the unpacked theme folder:
 
-    python tools/dev/zune_real_assets.py /path/to/wine_themes/Zune
+    python3 tools/dev/plex_real_assets.py /path/to/Plex
 
-It needs `pefile` and `pillow`. The bitmaps inside those files are the theme's own (96 DPI,
-1x); this script unpacks them, makes their key colours (magenta, pure red) and their own
-alpha straight RGBA, fits them into the shapes Bevel95's paint path expects (the same shapes
-as the XP Luna masters in art/assets/xp) and writes one `.rgba` file per picture.
+It needs `pefile` and `pillow`. The bitmaps inside the theme are its own; this script unpacks
+them, makes their key colours (magenta, pure red) and their own alpha straight RGBA, fits them
+into the shapes Bevel95's paint path expects (the same shapes as the XP Luna masters in
+art/assets/xp) and writes one `.rgba` file per picture.
 
 The outputs:
-- the bar's masters (`taskbar.rgba`, `start-button.rgba`, ...), used by `core::xp` for the
-  Zune bar (`zune/...` keys in art/src/zune.rs);
-- the rest (`luna-frame-caption.rgba`, `menu-band.rgba`, ...), registered in art/src/zune.rs
-  under the SAME names as XP's (`xp/...`) but for `Look::WinXpZune`: `core` looks them up
-  through `art::pic` and picks them while the Zune style is active.
+- the bar's masters (`taskbar`, `start-button`, ...), used by `core::xp` for the Plex bar
+  (`plex/...` keys in art/src/plex.rs), and their 4x masters (`plex4/...`, art/src/plex4.rs);
+- the rest (`luna-frame-caption`, `menu-band`, ...), registered in art/src/plex.rs under the
+  SAME names as XP's (`xp/...`) but for Look::WinXp: `core` looks them up through `art::pic`
+  and picks them while the Plex style is active (only when the picture has the same length as
+  XP's, so every master here is cut or fitted to XP's shape).
+
+Plex's own pictures that do not fit XP's shapes and are left as they are (folders' rebar and
+toolbar buttons, the combo glyph, the menu group button): the XP folder window keeps XP's
+cream toolbar under Plex.
 """
 import os
 import stat
 import struct
 import sys
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 XP = os.path.join(ROOT, "art", "assets", "xp")
-XP4 = os.path.join(ROOT, "art", "assets", "xp4")
-ZUNE = os.path.join(ROOT, "art", "assets", "plex")
+PLEX = os.path.join(ROOT, "art", "assets", "plex")
+PLEX4 = os.path.join(ROOT, "art", "assets", "plex4")
 
 
 def pe_resources(path):
@@ -84,7 +89,8 @@ def dib_image(data):
                 b, g, r = row[x * 3 : x * 3 + 3]
                 a = 255
             elif bpp == 8:
-                b, g, r = pal[row[x] * 4 : row[x] * 4 + 3]
+                i = min(row[x], len(pal) // 4 - 1) if pal else 0
+                b, g, r = pal[i * 4 : i * 4 + 3]
                 a = 255
             elif bpp == 4:
                 i = (row[x // 2] >> (4 if x % 2 else 0)) & 15
@@ -108,41 +114,55 @@ def load(images, name):
     raise KeyError(name)
 
 
-def stack(*parts):
-    w = parts[0].width
-    h = sum(p.height for p in parts)
-    out = Image.new("RGBA", (w, h))
-    y = 0
-    for p in parts:
-        out.paste(p, (0, y))
-        y += p.height
-    return out
-
-
-def crop_center(im, w, h):
-    out = Image.new("RGBA", (w, h))
-    out.paste(im, (-((im.width - w) // 2), -((im.height - h) // 2)))
-    return out
-
-
 def rgba_file(path, w, h):
     """A Bevel95 .rgba master (straight RGBA bytes)."""
     data = open(path, "rb").read()
     return Image.frombytes("RGBA", (w, h), data)
 
 
-def down_area(data, sw, sh, dw, dh):
-    """Straight RGBA `sw`x`sh` reduced to `dw`x`dh` by area in premultiplied colour (the shrink
-    rule of `core::xp4::resample`), so a see-through edge never picks up dark or green fringe."""
-    out = bytearray()
+def lerp(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def states(im, n):
+    """`im` cut into `n` states stacked top to bottom."""
+    h = im.height // n
+    return [im.crop((0, i * h, im.width, (i + 1) * h)) for i in range(n)]
+
+
+def blit(dst, src, dx, dy):
+    """`src` laid over `dst` at (dx, dy) (straight alpha over, dst empty where nothing is there)."""
+    d, s = dst.load(), src.load()
+    for y in range(src.height):
+        for x in range(src.width):
+            r, g, b, a = s[x, y]
+            if a == 0:
+                continue
+            X, Y = dx + x, dy + y
+            if not (0 <= X < dst.width and 0 <= Y < dst.height):
+                continue
+            if a == 255:
+                d[X, Y] = (r, g, b, 255)
+                continue
+            dr, dg, db, da = d[X, Y]
+            oa = a + da * (255 - a) / 255
+            f = lambda sc, dc: int(round((sc * a + dc * da * (255 - a) / 255) / oa))
+            d[X, Y] = (f(r, dr), f(g, dg), f(b, db), int(round(oa)))
+
+
+def resize_area(im, dw, dh):
+    """Straight RGBA `im` resampled to `dw` x `dh` by area in premultiplied colour (so a
+    see-through edge never picks up dark or green fringe)."""
+    sw, sh = im.size
+    if (sw, sh) == (dw, dh):
+        return im.copy()
+    src = im.load()
+    out = Image.new("RGBA", (dw, dh))
+    px = out.load()
 
     def premul(x, y):
-        i = (y * sw + x) * 4
-        r, g, b, a = data[i : i + 4]
+        r, g, b, a = src[x, y]
         return a, r * a, g * a, b * a
-
-    def overlap(a0, a1, b0, b1):
-        return max(0, min(a1, b1) - max(a0, b0))
 
     for oy in range(dh):
         y0, y1 = oy * sh, (oy + 1) * sh
@@ -153,73 +173,294 @@ def down_area(data, sw, sh, dw, dh):
             s = [0.0, 0.0, 0.0, 0.0]
             total = 0.0
             for iy in range(iy0, min(iy1, sh)):
-                wy = overlap(iy * dh, (iy + 1) * dh, y0, y1)
+                wy = max(0, min((iy + 1) * dh, y1) - max(iy * dh, y0))
+                if not wy:
+                    continue
                 for ix in range(ix0, min(ix1, sw)):
-                    wt = wy * overlap(ix * dw, (ix + 1) * dw, x0, x1)
+                    wt = wy * max(0, min((ix + 1) * dw, x1) - max(ix * dw, x0))
+                    if not wt:
+                        continue
                     p = premul(ix, iy)
                     for k in range(4):
                         s[k] += p[k] * wt
                     total += wt
-            if total:
-                s = [v / total for v in s]
+            if not total or s[0] <= 0:
+                px[ox, oy] = (0, 0, 0, 0)
+                continue
+            s = [v / total for v in s]
             a = s[0]
-            if a <= 0:
-                out += bytes([0, 0, 0, 0])
-            else:
-                c = lambda v: int(max(0, min(255, round(v / a))))
-                out += bytes([c(s[1]), c(s[2]), c(s[3]), max(0, min(255, round(a)))])
-    return bytes(out)
+            c = lambda v: int(max(0, min(255, round(v / a))))
+            px[ox, oy] = (c(s[1]), c(s[2]), c(s[3]), int(max(0, min(255, round(a)))))
+    return out
 
 
-def over(dst, src):
-    """Straight RGBA `src` over `dst` (premultiplied blend, straight out); same lengths."""
-    out = bytearray()
-    for i in range(0, len(dst), 4):
-        dr, dg, db, da = dst[i : i + 4]
-        sr, sg, sb, sa = src[i : i + 4]
-        oa = sa + da * (255 - sa) / 255
-        if oa <= 0:
-            out += bytes([0, 0, 0, 0])
-            continue
-        f = lambda sc, dc: int(round((sc * sa + dc * da * (255 - sa) / 255) / oa))
-        out += bytes([f(sr, dr), f(sg, dg), f(sb, db), int(round(oa))])
-    return bytes(out)
+def fit_states(im, n, dw, dh):
+    """`im` (its `n` states stacked) each resampled to `dw` x `dh`, stacked again."""
+    out = Image.new("RGBA", (dw, dh * n))
+    for i, st in enumerate(states(im, n)):
+        out.paste(resize_area(st, dw, dh), (0, i * dh))
+    return out
 
 
-def start_word():
-    """The normal XP flag and Zune's "start" word at 1x (72x90, the three 30-row button states):
-    no 1x cut of them exists in Zune.msstyles (XP draws its own in explorer), and XP's 1x cut
-    keeps XP's green face behind the flag and letters, which shows as a green patch on Zune's
-    orange button. Built from the XP 4x flag and the Zune 4x word and word shadow, reduced by
-    area to their 1x places on the button (flag at 2,5 25x20; shadow and word at 26,8 41x16,
-    relative to the 72-wide cut drawn at x 8)."""
-    z4 = os.path.join(ROOT, "art", "assets", "zune4")
-    flag = down_area(open(os.path.join(XP4, "start-flag.rgba"), "rb").read(), 100, 80, 25, 20)
-    shadow = down_area(open(os.path.join(z4, "start-word-shadow.rgba"), "rb").read(), 164, 64, 41, 16)
-    word = down_area(open(os.path.join(z4, "start-word.rgba"), "rb").read(), 164, 64, 41, 16)
-    # The shadow under the white word, as XP lays them at the size.
-    letters = over(shadow, word)
-    state = bytearray(72 * 30 * 4)
-    for y in range(20):
-        for x in range(25):
-            i = ((5 + y) * 72 + 2 + x) * 4
-            j = (y * 25 + x) * 4
-            state[i : i + 4] = flag[j : j + 4]
-    for y in range(16):
-        for x in range(41):
-            i = ((8 + y) * 72 + 26 + x) * 4
-            j = (y * 41 + x) * 4
-            state[i : i + 4] = letters[j : j + 4]
-    return Image.frombytes("RGBA", (72, 30), bytes(state))
+def up4(im):
+    """The 4x master of a 1x picture (each pixel 4 by 4, crisp)."""
+    return im.resize((im.width * 4, im.height * 4), Image.NEAREST)
 
 
-def save(name, im):
-    path = os.path.join(ZUNE, name + ".rgba")
+def rounded_mask(w, h, x0, y0, x1, y1, r):
+    """A mask of a rounded rectangle whose right corners are round and left corners square."""
+    S = 4
+    big = Image.new("L", (w * S, h * S), 0)
+    d = ImageDraw.Draw(big)
+    d.rounded_rectangle([x0 * S, y0 * S, x1 * S, y1 * S], radius=r * S, fill=255)
+    d.rectangle([x0 * S, y0 * S, (x0 + r) * S, y1 * S], fill=255)
+    return big.resize((w, h), Image.BOX)
+
+
+def save(directory, name, im, size=None):
     if im.mode != "RGBA":
         im = im.convert("RGBA")
+    if size is not None:
+        assert im.size == size, f"{name}: {im.size} != {size}"
+    path = os.path.join(directory, name + ".rgba")
     with open(path, "wb") as f:
         f.write(im.tobytes())
-    print(f"{name:28s} {im.width}x{im.height} {os.path.getsize(path)} bytes")
+    print(f"{os.path.basename(directory)}/{name:26s} {im.width}x{im.height} {os.path.getsize(path)} bytes")
+
+
+# ---- The bar's own pictures (Plex M4 look: light blue gradient bar, rounded blue Start
+# button with the Longhorn flag and white "start"; task buttons flat until hot or in front) ----
+
+def taskbar_image(h):
+    """The bar's band `h` rows tall: the dark top line, its light line, then the light blue
+    gradient (colours of the Plex bar on the Longhorn reference screenshots)."""
+    im = Image.new("RGBA", (50, h))
+    px = im.load()
+    for y in range(h):
+        if y == 0:
+            c = (52, 97, 162)
+        elif y == 1:
+            c = (113, 158, 213)
+        else:
+            c = lerp((93, 132, 190), (118, 151, 212), (y - 2) / max(1, h - 3))
+        for x in range(50):
+            px[x, y] = c + (255,)
+    return im
+
+
+START_COLORS = {
+    # top, bottom, border: normal, under the pointer, pressed (Start menu open).
+    0: ((55, 94, 156), (96, 139, 194), (72, 108, 174)),
+    1: ((150, 210, 250), (88, 160, 230), (60, 132, 205)),
+    2: ((48, 84, 146), (88, 128, 185), (64, 98, 164)),
+}
+
+
+def start_face(h, y0, y1, state):
+    """The Start button's face, 99 wide: a rounded blue button from x 0 to 92 (its right
+    corners round, its left at the screen's edge), rows `y0` to `y1`."""
+    top, bot, border = START_COLORS[state]
+    im = Image.new("RGBA", (99, h), (0, 0, 0, 0))
+    px = im.load()
+    mask = rounded_mask(99, h, 0, y0, 92, y1, 5)
+    mk = mask.load()
+    on = lambda x, y: 0 <= x < 99 and 0 <= y < h and mk[x, y] >= 128
+    for y in range(y0, y1 + 1):
+        t = (y - y0) / max(1, y1 - y0)
+        fill = lerp(top, bot, t)
+        for x in range(0, 93):
+            if not on(x, y):
+                continue
+            edge = x == 0 or y == y0 or y == y1 or not (on(x - 1, y) and on(x + 1, y) and on(x, y - 1) and on(x, y + 1))
+            if edge:
+                c = border
+            elif y == y0 + 1:
+                c = lerp(fill, (255, 255, 255), 0.30)
+            else:
+                c = fill
+            px[x, y] = c + (255,)
+    return im
+
+
+def start_word_images(ms):
+    """The Longhorn flag and the white "start" word from PLEX_STARTBUTTON_BMP (60x90, three
+    30-row states): the 1x word master (72x90, the picture drawn at x 8 on the bar) and the
+    4x word (164x64), word shadow (transparent: the word carries its own shadow) and flag
+    (100x80)."""
+    sb = load(ms, "PLEX_STARTBUTTON_BMP")
+    word1 = Image.new("RGBA", (72, 90), (0, 0, 0, 0))
+    word4 = shadow4 = flag4 = None
+    for s in range(3):
+        st = sb.crop((0, s * 30, 60, s * 30 + 30))
+        flag = st.crop((3, 4, 21, 22))  # 18x18
+        word = st.crop((26, 5, 58, 21))  # 32x16
+        blit(word1, flag, 2, 5 + s * 30)
+        blit(word1, word, 26, 8 + s * 30)
+        if s == 0:
+            canvas = Image.new("RGBA", (41, 16), (0, 0, 0, 0))
+            blit(canvas, word, 0, 0)
+            word4 = up4(canvas)
+            fc = Image.new("RGBA", (25, 20), (0, 0, 0, 0))
+            blit(fc, flag, 0, 0)
+            flag4 = up4(fc)
+    shadow4 = Image.new("RGBA", (41 * 4, 16 * 4), (0, 0, 0, 0))
+    return word1, word4, shadow4, flag4
+
+
+# ---- The window frame ----
+
+GLYPH_COLORS = {
+    # normal, hot, pressed, disabled; active then inactive (the Plex glyphs are light on dark;
+    # on Plex's light caption buttons they are dark blue, white when pressed).
+    0: (32, 70, 140),
+    1: (18, 52, 122),
+    2: (250, 252, 255),
+    3: (150, 165, 195),
+    4: (58, 94, 162),
+    5: (42, 78, 148),
+    6: (250, 252, 255),
+    7: (165, 178, 205),
+}
+
+CAPTION_BUTTON = {
+    # top, bottom, border
+    0: ((196, 215, 246), (138, 176, 230), (92, 132, 196)),
+    1: ((225, 238, 255), (150, 194, 246), (70, 150, 225)),
+    2: ((112, 148, 208), (88, 122, 184), (56, 96, 165)),
+    3: ((214, 222, 234), (188, 198, 214), (140, 158, 185)),
+    4: ((172, 194, 232), (140, 168, 220), (112, 140, 190)),
+    5: ((196, 212, 242), (156, 184, 228), (92, 150, 210)),
+    6: ((120, 148, 198), (100, 128, 180), (72, 104, 164)),
+    7: ((200, 210, 224), (178, 190, 208), (150, 164, 188)),
+}
+
+
+def recolour_glyph(im):
+    """A Plex glyph picture (13x104, 8 states) in the dark-blue colours Plex's light caption
+    buttons use, keeping its alpha shapes."""
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    for s, st in enumerate(states(im, 8)):
+        col = GLYPH_COLORS[s % 8]
+        src, dst = st.load(), out.load()
+        for y in range(st.height):
+            for x in range(st.width):
+                a = src[x, y][3]
+                if a:
+                    dst[x, y + s * 13] = col + (a,)
+    return out
+
+
+def caption_face(state):
+    """A caption button's face, 21x21: a small rounded light button (2 in 1), its top a
+    little lighter."""
+    top, bot, border = CAPTION_BUTTON[state]
+    im = Image.new("RGBA", (21, 21), (0, 0, 0, 0))
+    px = im.load()
+    mask = rounded_mask(21, 21, 1, 1, 19, 19, 3)
+    mk = mask.load()
+    on = lambda x, y: 0 <= x < 21 and 0 <= y < 21 and mk[x, y] >= 128
+    for y in range(1, 20):
+        fill = lerp(top, bot, (y - 1) / 18)
+        for x in range(1, 20):
+            if not on(x, y):
+                continue
+            edge = not (on(x - 1, y) and on(x + 1, y) and on(x, y - 1) and on(x, y + 1))
+            if edge:
+                c = border
+            elif y == 2:
+                c = lerp(fill, (255, 255, 255), 0.45)
+            else:
+                c = fill
+            px[x, y] = c + (255,)
+    return im
+
+
+def caption_buttons():
+    out = Image.new("RGBA", (21, 21 * 8), (0, 0, 0, 0))
+    for s in range(8):
+        out.paste(caption_face(s), (0, s * 21))
+    return out
+
+
+# ---- The Start menu's panels ----
+
+def panel_cols(w, border, light, body, right_light=True):
+    """The column colours of a Plex Start menu panel `w` wide: the border, the light inner
+    line and the body (the Plex StartPanel pictures' own pattern)."""
+    cols = [border] * w
+    cols[1] = light
+    for x in range(2, w - 1):
+        cols[x] = body
+    if right_light:
+        cols[w - 2] = light
+    cols[w - 1] = border
+    return cols
+
+
+def row_panel(w, rows):
+    """A panel `w` wide from a list of rows, each a list of `w` (r, g, b) columns."""
+    im = Image.new("RGBA", (w, len(rows)))
+    px = im.load()
+    for y, row in enumerate(rows):
+        for x in range(w):
+            c = row[x]
+            px[x, y] = tuple(c) + (255,)
+    return im
+
+
+def menu_band(ms):
+    """StartPanel.UserPane 120x63: the Plex band's border, its light inner line and its vertical
+    blue gradient (its own colours, row by row)."""
+    src = load(ms, "PLEX_STARTUSERPANEL_BMP")
+    border, light = src.getpixel((0, 3))[:3], src.getpixel((1, 3))[:3]
+    rowb = [src.getpixel((0, y))[:3] for y in range(63)]
+    rowl = [src.getpixel((1, y))[:3] for y in range(63)]
+    rowi = [src.getpixel((5, y))[:3] for y in range(63)]
+    rows = []
+    for y in range(63):
+        cols = [border] * 120
+        if y == 0:
+            cols = [rowb[0]] * 120
+        else:
+            cols[1] = rowl[y]
+            for x in range(2, 118):
+                cols[x] = rowi[y]
+            cols[118] = rowl[y]
+            cols[119] = rowb[y]
+        rows.append(cols)
+    return row_panel(120, rows)
+
+
+def menu_left(ms):
+    """ProgList 156x4: the Plex MFU background's border, light inner line and body blue."""
+    src = load(ms, "PLEX_STARTPANELMFUBACKGROUND_BMP")
+    border, light, body = src.getpixel((0, 2))[:3], src.getpixel((1, 2))[:3], src.getpixel((5, 2))[:3]
+    cols = panel_cols(156, border, light, body, right_light=False)
+    return row_panel(156, [cols] * 4)
+
+
+def menu_right(ms):
+    """PlacesList 180x6: the border rows (top and bottom), the light inner line and the body."""
+    src = load(ms, "PLEX_STARTPANELPLACESBACKGROUND_BMP")
+    border, light, body = src.getpixel((0, 2))[:3], src.getpixel((1, 2))[:3], src.getpixel((5, 2))[:3]
+    cols = panel_cols(180, border, light, body)
+    return row_panel(180, [[border] * 180, cols, cols, cols, cols, [border] * 180])
+
+
+def menu_logoff(ms):
+    """Logoff 97x39: the Plex logoff band's border, light inner line and body blue."""
+    src = load(ms, "PLEX_STARTPANELLOGOFFBACKGROUND_BMP")
+    border, light, body = src.getpixel((0, 2))[:3], src.getpixel((1, 2))[:3], src.getpixel((5, 2))[:3]
+    cols = panel_cols(97, border, light, body)
+    return row_panel(97, [[border] * 97] + [cols] * 38)
+
+
+def menu_more(ms):
+    """MorePrograms 4x2: the left column's own edge (border, light) and body blue."""
+    src = load(ms, "PLEX_STARTPANELMFUBACKGROUND_BMP")
+    border, light, body = src.getpixel((0, 2))[:3], src.getpixel((1, 2))[:3], src.getpixel((5, 2))[:3]
+    cols = [border, light, body, body]
+    return row_panel(4, [cols, cols])
 
 
 def main():
@@ -228,119 +469,161 @@ def main():
     src = sys.argv[1]
     ms = pe_resources(os.path.join(src, "Plex.msstyles"))
     sh = pe_resources(os.path.join(src, "Shell", "NormalColor", "Shellstyle.dll"))
-    os.makedirs(ZUNE, exist_ok=True)
+    os.makedirs(PLEX, exist_ok=True)
+    os.makedirs(PLEX4, exist_ok=True)
 
     # ---- The bar's own masters (plex/... keys) ----
-    top = load(ms, "PLEX_TASKBARBACKGROUNDTOP_BMP")  # 5x150
-    top30 = top.crop((0, 0, top.width, 30))
-    taskbar = Image.new("RGBA", (50, 30))
-    for i in range(10):
-        taskbar.paste(top30, (i * 5, 0))
-    save("taskbar", taskbar)
-    sb = load(ms, "PLEX_STARTBUTTON_BMP")  # 60x90
-    start_button = Image.new("RGBA", (99, 90))
-    start_button.paste(sb, (19, 0))
-    save("start-button", start_button)
-    save("start-word", stack(
-        rgba_file(os.path.join(ROOT, "art", "assets", "xp", "start-word.rgba"), 72, 30),
-        rgba_file(os.path.join(ROOT, "art", "assets", "xp", "start-word.rgba"), 72, 30),
-        rgba_file(os.path.join(ROOT, "art", "assets", "xp", "start-word.rgba"), 72, 30)))
-    save("task-button", load(ms, "PLEX_TASKBANDBUTTON_BMP"))  # 26x168
-    save("task-flash", load(ms, "PLEX_TASKBANDFLASHBUTTON_BMP"))  # 26x28
-    tr = load(ms, "PLEX_TASKBARTRAY_BMP")  # 15x150
+    save(PLEX, "taskbar", taskbar_image(30), (50, 30))
+    faces = [start_face(30, 2, 29, s) for s in range(3)]
+    save(PLEX, "start-button", stacked(faces), (99, 90))
+    word1, word4, shadow4, flag4 = start_word_images(ms)
+    save(PLEX, "start-word", word1, (72, 90))
+    task_button = load(ms, "PLEX_TASKBANDBUTTON_BMP")  # 26x168, 6 states of 26x28
+    save(PLEX, "task-button", task_button, (26, 168))
+    task_flash = load(ms, "PLEX_TASKBANDFLASHBUTTON_BMP")  # 26x28
+    save(PLEX, "task-flash", task_flash, (26, 28))
+    tr = load(ms, "PLEX_TASKBARTRAY_BMP")  # 15x150, all pure red (see-through)
     tr28 = tr.crop((0, 0, 15, 28))
     tray = Image.new("RGBA", (110, 28))
     for i in range(8):
         tray.paste(tr28, (i * 15, 0))
     tray.paste(tr28.crop((0, 0, 10, 28)), (105, 0))
-    save("tray", tray)
-    save("tray-chevron", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "tray-chevron.rgba"), 19, 120))
-    save("quick-button", load(ms, "PLEX_TASKBANDBUTTONNOEDGE_BMP"))  # 13x168
-    save("quick-chevron", load(ms, "PLEX_TASKBARCHEVRON_BMP"))  # 8x72
-    save("quick-icons", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "quick-icons.rgba"), 16, 32))
+    save(PLEX, "tray", tray, (110, 28))
+    closed = load(ms, "PLEX_TRAYCHEVRONHORIZONTAL_BMP")  # 20x57, 3 states of 20x19
+    opened = load(ms, "PLEX_TRAYCHEVRONHORIZONTALOPEN_BMP")
+    chevron = Image.new("RGBA", (19, 120), (0, 0, 0, 0))
+    for i, st in enumerate(states(closed, 3) + states(opened, 3)):
+        chevron.paste(resize_area(st, 19, 20), (0, i * 20))
+    save(PLEX, "tray-chevron", chevron, (19, 120))
+    save(PLEX, "quick-button", load(ms, "PLEX_TASKBANDBUTTONNOEDGE_BMP"), (13, 168))  # 13x168
+    save(PLEX, "quick-chevron", load(ms, "PLEX_TASKBARCHEVRON_BMP"), (8, 72))  # 8x72
+    save(PLEX, "quick-icons", rgba_file(os.path.join(XP, "quick-icons.rgba"), 16, 32), (16, 32))
 
-    # ---- The window frame, the controls, the scroll bars (xp/... names, Look::WinXpZune) ----
-    save("luna-frame-caption", load(ms, "PLEX_FRAMECAPTION_BMP"))
-    save("luna-frame-maximized", load(ms, "PLEX_FRAMEMAXIMIZED_BMP"))
-    left = load(ms, "PLEX_FRAMELEFT_BMP")  # 4x62: fit XP's 5-wide shape (columns 0, 1, 1, 2, 3)
-    px = left.load()
-    five = Image.new("RGBA", (5, left.height))
-    for y in range(left.height):
-        for x, sx in enumerate([0, 1, 1, 2, 3]):
-            five.putpixel((x, y), px[sx, y])
-    save("luna-frame-left", five)
-    save("luna-frame-right", load(ms, "PLEX_FRAMERIGHT_BMP"))
-    save("luna-frame-bottom", load(ms, "PLEX_FRAMEBOTTOM_BMP"))
-    save("luna-caption-button", load(ms, "PLEX_CAPTIONBUTTON_BMP"))
-    save("luna-close-button", load(ms, "PLEX_CAPTIONBUTTON_BMP"))
-    save("luna-glyph-minimize", load(ms, "PLEX_MINIMIZEGLYPH_BMP"))
-    save("luna-glyph-maximize", load(ms, "PLEX_MAXIMIZEGLYPH_BMP"))
-    save("luna-glyph-restore", load(ms, "PLEX_RESTOREGLYPH_BMP"))
-    save("luna-glyph-close", load(ms, "PLEX_CLOSEGLYPH_BMP"))
-    save("luna-glyph-help", load(ms, "PLEX_HELPGLYPH_BMP"))
-    save("luna-push-button", load(ms, "PLEX_BUTTON_BMP"))
-    save("luna-check-box", load(ms, "PLEX_CHECKBOX13_BMP"))
-    save("luna-radio-button", load(ms, "PLEX_RADIOBUTTON13_BMP"))
-    save("luna-group-box", load(ms, "PLEX_GROUPBOX_BMP"))
-    save("luna-combo-button", load(ms, "PLEX_COMBOBUTTON_BMP"))
-    save("luna-combo-glyph", load(ms, "PLEX_COMBOBUTTONGLYPH_BMP"))
-    save("luna-tab-pane", load(ms, "PLEX_TABPANEEDGE_BMP"))
-    save("luna-tab-body", load(ms, "PLEX_TABBACKGROUND_BMP"))
-    save("luna-spin-up", load(ms, "PLEX_SPINBUTTONBACKGROUNDUP_BMP"))
-    save("luna-spin-down", load(ms, "PLEX_SPINBUTTONBACKGROUNDDOWN_BMP"))
-    save("luna-spin-up-glyph", load(ms, "PLEX_SPINUPGLYPH_BMP"))
-    save("luna-spin-down-glyph", load(ms, "PLEX_SPINDOWNGLYPH_BMP"))
-    save("scroll-arrows", load(ms, "PLEX_SCROLLARROWS_BMP"))
-    save("scroll-glyphs", load(ms, "PLEX_SCROLLARROWGLYPHS_BMP"))
-    save("scroll-thumb-v", load(ms, "PLEX_SCROLLTHUMBVERTICAL_BMP"))
-    save("scroll-thumb-h", load(ms, "PLEX_SCROLLTHUMBHORIZONTAL_BMP"))
-    save("scroll-gripper-v", load(ms, "PLEX_SCROLLTHUMBGRIPPERVERTICAL_BMP"))
-    save("scroll-gripper-h", load(ms, "PLEX_SCROLLTHUMBGRIPPERHORIZONTAL_BMP"))
-    save("scroll-track-v", load(ms, "PLEX_SCROLLSHAFTVERTICAL_BMP"))
-    save("scroll-track-h", load(ms, "PLEX_SCROLLSHAFTHORIZONTAL_BMP"))
+    # ---- The bar's 4x masters (plex4/... keys; the same sizes as xp4/...) ----
+    save(PLEX4, "taskbar", up4(taskbar_image(28)), (200, 112))
+    for name, state in [("normal", 0), ("hot", 1), ("pressed", 2)]:
+        save(PLEX4, f"start-button-{name}", up4(start_face(33, 2, 32, state)), (396, 132))
+    save(PLEX4, "start-word", word4, (164, 64))
+    save(PLEX4, "start-word-shadow", shadow4, (164, 64))
+    save(PLEX4, "start-flag", flag4, (100, 80))
+    one = states(task_button, 6)
+    for name, state in [("normal", 0), ("hot", 1), ("in-front", 4), ("in-front-hot", 5)]:
+        save(PLEX4, f"task-button-{name}", up4(one[state]), (104, 112))
+    save(PLEX4, "task-button-flashing", up4(task_flash), (104, 112))
+    save(PLEX4, "tray", up4(tray), (440, 112))
+    q = states(rgba_file(os.path.join(PLEX, "quick-button.rgba"), 13, 168), 6)
+    quick4 = Image.new("RGBA", (52, 112 * 6), (0, 0, 0, 0))
+    for i, st in enumerate(q):
+        quick4.paste(up4(st), (0, i * 112))
+    save(PLEX4, "quick-button", quick4, (52, 672))
+    chev = states(chevron, 6)
+    for i, name in enumerate(["closed-normal", "closed-hot", "closed-pressed", "open-normal", "open-hot", "open-pressed"]):
+        save(PLEX4, f"tray-chevron-{name}", up4(chev[i]), (76, 80))
+
+    # ---- The window frame (xp/... names) ----
+    save(PLEX, "luna-frame-caption", fit_states(load(ms, "PLEX_FRAMECAPTION_BMP"), 2, 66, 29), (66, 58))
+    save(PLEX, "luna-frame-maximized", fit_states(load(ms, "PLEX_FRAMEMAXIMIZED_BMP"), 2, 66, 29), (66, 58))
+    save(PLEX, "luna-frame-left", load(ms, "PLEX_FRAMELEFT_BMP"), (5, 62))
+    save(PLEX, "luna-frame-right", load(ms, "PLEX_FRAMERIGHT_BMP"), (5, 62))
+    save(PLEX, "luna-frame-bottom", load(ms, "PLEX_FRAMEBOTTOM_BMP"), (49, 10))
+    # Plex's CaptionButton picture is empty: the buttons are small light faces (Plex's caption
+    # glyphs are light on dark, so they take Plex's own shapes in dark blue here).
+    faces8 = caption_buttons()
+    save(PLEX, "luna-caption-button", faces8, (21, 168))
+    save(PLEX, "luna-close-button", caption_buttons(), (21, 168))
+    for name, res in [
+        ("minimize", "PLEX_MINIMIZEGLYPH_BMP"),
+        ("maximize", "PLEX_MAXIMIZEGLYPH_BMP"),
+        ("restore", "PLEX_RESTOREGLYPH_BMP"),
+        ("close", "PLEX_CLOSEGLYPH_BMP"),
+        ("help", "PLEX_HELPGLYPH_BMP"),
+    ]:
+        save(PLEX, f"luna-glyph-{name}", recolour_glyph(load(ms, res)), (13, 104))
+
+    # ---- The controls and the scroll bars ----
+    save(PLEX, "luna-push-button", fit_states(load(ms, "PLEX_BUTTON_BMP"), 5, 20, 23), (20, 115))
+    save(PLEX, "luna-check-box", load(ms, "PLEX_CHECKBOX13_BMP"))
+    save(PLEX, "luna-radio-button", load(ms, "PLEX_RADIOBUTTON13_BMP"))
+    save(PLEX, "luna-group-box", load(ms, "PLEX_GROUPBOX_BMP"))
+    save(PLEX, "luna-combo-button", load(ms, "PLEX_COMBOBUTTON_BMP"))
+    save(PLEX, "luna-combo-glyph", load(ms, "PLEX_COMBOBUTTONGLYPH_BMP"))
+    save(PLEX, "luna-tab-pane", load(ms, "PLEX_TABPANEEDGE_BMP"), (48, 48))
+    save(PLEX, "luna-tab-body", load(ms, "PLEX_TABBACKGROUND_BMP").crop((0, 0, 10, 600)), (10, 600))
+    save(PLEX, "luna-spin-up", load(ms, "PLEX_SPINBUTTONBACKGROUNDUP_BMP"))
+    save(PLEX, "luna-spin-down", load(ms, "PLEX_SPINBUTTONBACKGROUNDDOWN_BMP"))
+    save(PLEX, "luna-spin-up-glyph", load(ms, "PLEX_SPINUPGLYPH_BMP"))
+    save(PLEX, "luna-spin-down-glyph", load(ms, "PLEX_SPINDOWNGLYPH_BMP"))
+    # The scroll bars are 16 states of 17, 16 of 9, 4 of 15x22 and 22x15 (XP's shapes); Plex's
+    # off by a row or a column are fitted state by state.
+    save(PLEX, "scroll-arrows", fit_states(load(ms, "PLEX_SCROLLARROWS_BMP"), 16, 17, 17), (17, 272))
+    save(PLEX, "scroll-glyphs", fit_states(load(ms, "PLEX_SCROLLARROWGLYPHS_BMP"), 16, 9, 9), (9, 144))
+    save(PLEX, "scroll-thumb-v", fit_states(load(ms, "PLEX_SCROLLTHUMBVERTICAL_BMP"), 4, 15, 22), (15, 88))
+    save(PLEX, "scroll-thumb-h", fit_states(load(ms, "PLEX_SCROLLTHUMBHORIZONTAL_BMP"), 4, 22, 15), (22, 60))
+    save(PLEX, "scroll-gripper-v", load(ms, "PLEX_SCROLLTHUMBGRIPPERVERTICAL_BMP"), (8, 32))
+    save(PLEX, "scroll-gripper-h", load(ms, "PLEX_SCROLLTHUMBGRIPPERHORIZONTAL_BMP"), (8, 32))
+    shaft = resize_area(load(ms, "PLEX_SCROLLSHAFTVERTICAL_BMP"), 17, 17)
+    save(PLEX, "scroll-track-v", stacked([shaft] * 4), (17, 68))
+    shaft = resize_area(load(ms, "PLEX_SCROLLSHAFTHORIZONTAL_BMP"), 17, 17)
+    save(PLEX, "scroll-track-h", stacked([shaft] * 4), (17, 68))
 
     # ---- The folder window ----
-    save("folder-rebar", load(ms, "PLEX_TOOLBARBACKGROUND_BMP"))
-    save("folder-button", load(ms, "PLEX_TOOLBARBUTTONS_BMP"))
-    save("folder-split", load(ms, "PLEX_TOOLBARBUTTONSSPLIT_BMP"))
-    save("folder-split-dropdown", load(ms, "PLEX_TOOLBARBUTTONSSPLITDROPDOWN_BMP"))
-    save("folder-split-glyph", load(ms, "PLEX_TOOLBARBUTTONSSPLITDROPDOWNGLYPH_BMP"))
-    save("folder-combo-button", load(ms, "PLEX_COMBOBUTTON_BMP"))
-    save("folder-combo-glyph", load(ms, "PLEX_COMBOBUTTONGLYPH_BMP"))
+    # (the rebar, its buttons and the combo glyph keep their own Plex sizes: they are not XP's
+    # shapes, so the Plex folder window keeps XP's cream toolbar)
+    save(PLEX, "folder-rebar", load(ms, "PLEX_TOOLBARBACKGROUND_BMP"))
+    save(PLEX, "folder-button", load(ms, "PLEX_TOOLBARBUTTONS_BMP"))
+    save(PLEX, "folder-split", load(ms, "PLEX_TOOLBARBUTTONSSPLIT_BMP"))
+    # (the split dropdown IS XP's shape 11x138, but the Views button's other half is XP's cream
+    # one: XP's dropdown keeps the button whole)
+    save(PLEX, "folder-split-dropdown", rgba_file(os.path.join(XP, "folder-split-dropdown.rgba"), 11, 138), (11, 138))
+    save(PLEX, "folder-split-glyph", load(ms, "PLEX_TOOLBARBUTTONSSPLITDROPDOWNGLYPH_BMP"), (5, 18))
+    save(PLEX, "folder-combo-button", load(ms, "PLEX_COMBOBUTTON_BMP"))
+    save(PLEX, "folder-combo-glyph", load(ms, "PLEX_COMBOBUTTONGLYPH_BMP"))
     header = load(ms, "PLEX_LISTVIEWHEADER_BMP")  # 18x90, 5 states: XP's 3 cut from the first 3
-    save("folder-header-item", header.crop((0, 0, 18, 54)))
-    save("folder-header-back", load(ms, "PLEX_LISTVIEWHEADERBACKGROUND_BMP"))
-    save("tab-item", load(ms, "PLEX_TABITEMMIDDLE_BMP"))
-    save("tree-glyph", load(ms, "PLEX_TREEEXPANDCOLLAPSE_BMP"))
-    save("taskpane-header", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "taskpane-header.rgba"), 186, 21))
+    save(PLEX, "folder-header-item", header.crop((0, 0, 18, 54)), (18, 54))
+    save(PLEX, "folder-header-back", load(ms, "PLEX_LISTVIEWHEADERBACKGROUND_BMP"), (1, 17))
+    save(PLEX, "tab-item", load(ms, "PLEX_TABITEMMIDDLE_BMP"), (18, 90))
+    save(PLEX, "tree-glyph", load(ms, "PLEX_TREEEXPANDCOLLAPSE_BMP"), (9, 18))
+    save(PLEX, "taskpane-header", rgba_file(os.path.join(XP, "taskpane-header.rgba"), 186, 21), (186, 21))
     # 21x92: the task pane's round button, 4 states of 23 (collapse, collapse hot, expand, expand
-    # hot). Zune's shellstyle bitmaps 100/104/102/106 are 21x21 chevrons; pad each to 23 high.
+    # hot). Plex's shellstyle bitmaps 100/104/102/106 are 19x19 chevrons; pad each to 21x23.
     def pad_chevron(im):
-        out = Image.new("RGBA", (im.width, 23))
-        out.paste(im, (0, 1))
+        out = Image.new("RGBA", (21, 23), (0, 0, 0, 0))
+        blit(out, im, 1, 1)
         return out
-    save("taskpane-button", stack(
-        pad_chevron(load(sh, "100")), pad_chevron(load(sh, "104")),
-        pad_chevron(load(sh, "102")), pad_chevron(load(sh, "106"))))
-    save("status-back", load(ms, "PLEX_STATUSBACKGROUND_BMP"))
-    save("status-pane", load(ms, "PLEX_STATUSPANE_BMP"))
+    save(PLEX, "taskpane-button", stacked(
+        [pad_chevron(load(sh, n)) for n in ("100", "104", "102", "106")]), (21, 92))
+    save(PLEX, "status-back", load(ms, "PLEX_STATUSBACKGROUND_BMP"), (68, 15))
+    save(PLEX, "status-pane", load(ms, "PLEX_STATUSPANE_BMP"), (3, 15))
 
     # ---- The Start menu ----
-    save("menu-band", load(ms, "PLEX_STARTUSERPANEL_BMP"))
-    save("menu-left", load(ms, "PLEX_STARTPANELMFUBACKGROUND_BMP"))
-    save("menu-right", load(ms, "PLEX_STARTPANELPLACESBACKGROUND_BMP"))
-    save("menu-logoff", load(ms, "PLEX_STARTPANELLOGOFFBACKGROUND_BMP"))
-    save("menu-logoff-buttons", stack(load(ms, "PLEX_STARTPANELLOGOFFBUTTONS_BMP"), load(ms, "PLEX_STARTPANELLOGOFFBUTTONSHOT_BMP")))
-    save("menu-user-frame", load(ms, "PLEX_USERTILEBACKGROUND_BMP"))
-    save("menu-more", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "menu-more.rgba"), 4, 2))
-    save("menu-more-arrow", stack(load(ms, "PLEX_STARTPANELMOREPROGARROW_BMP"), load(ms, "PLEX_STARTPANELMOREPROGARROWHOT_BMP")))
-    save("menu-separator-left", crop_center(load(ms, "PLEX_STARTPROGRAMSSEPARATOR_BMP"), 160, 2))
-    save("menu-separator-right", rgba_file(os.path.join(ROOT, "art", "assets", "xp", "menu-separator-right.rgba"), 134, 2))
-    save("menu-group", load(ms, "PLEX_STARTGROUPBACKGROUND_BMP"))
-    save("menu-group-button", load(ms, "PLEX_STARTGROUPTOOLBARBUTTON_BMP"))
-    save("menu-group-separator", load(ms, "PLEX_STARTGROUPSEPERATOR_BMP"))
-    # XP's folder picture is a cut on white; Zune's gets XP's own folder icon with its alpha.
-    save("menu-group-folder", rgba_file(os.path.join(XP4, "icons", "folder-16.rgba"), 16, 16))
+    save(PLEX, "menu-band", menu_band(ms), (120, 63))
+    save(PLEX, "menu-left", menu_left(ms), (156, 4))
+    save(PLEX, "menu-right", menu_right(ms), (180, 6))
+    save(PLEX, "menu-logoff", menu_logoff(ms), (97, 39))
+    save(PLEX, "menu-logoff-buttons", stacked([
+        load(ms, "PLEX_STARTPANELLOGOFFBUTTONS_BMP"),
+        load(ms, "PLEX_STARTPANELLOGOFFBUTTONSHOT_BMP")]), (72, 48))
+    save(PLEX, "menu-user-frame", load(ms, "PLEX_USERTILEBACKGROUND_BMP"), (55, 55))
+    save(PLEX, "menu-more", menu_more(ms), (4, 2))
+    save(PLEX, "menu-more-arrow", stacked([
+        load(ms, "PLEX_STARTPANELMOREPROGARROW_BMP"),
+        load(ms, "PLEX_STARTPANELMOREPROGARROWHOT_BMP")]), (16, 48))
+    sep = load(ms, "PLEX_STARTPROGRAMSSEPARATOR_BMP")  # 134x1
+    save(PLEX, "menu-separator-left", stacked([sep.resize((160, 1), Image.NEAREST)] * 2), (160, 2))
+    save(PLEX, "menu-separator-right", stacked([sep] * 2), (134, 2))
+    save(PLEX, "menu-group", load(ms, "PLEX_STARTGROUPBACKGROUND_BMP"))
+    save(PLEX, "menu-group-button", load(ms, "PLEX_STARTGROUPTOOLBARBUTTON_BMP"))
+    save(PLEX, "menu-group-separator", load(ms, "PLEX_STARTGROUPSEPERATOR_BMP"))
+    save(PLEX, "menu-group-folder", rgba_file(os.path.join(ROOT, "art", "assets", "xp4", "icons", "folder-16.rgba"), 16, 16), (16, 16))
+
+
+def stacked(parts):
+    out = Image.new("RGBA", (parts[0].width, sum(p.height for p in parts)), (0, 0, 0, 0))
+    y = 0
+    for p in parts:
+        out.paste(p, (0, y))
+        y += p.height
+    return out
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
-//! Windows XP's Plex bar style (black taskbar, orange Start button; 2026-12-21): its own paint
-//! path. Plex keeps XP's layout and logic, so this paints XP's bar with the Plex masters
-//! (`plex/...` at 1x, `plex4/...` above size 1; bevel-art `plex.rs` and `plex4.rs`).
+//! Windows XP's Plex bar style (Longhorn's Plex look: light blue gradient taskbar, rounded blue
+//! Start button with the Longhorn flag and white "start"; 2026-12-21): its own paint path. Plex
+//! keeps XP's layout and logic, so this paints XP's bar with the Plex masters (`plex/...` at 1x,
+//! `plex4/...` above size 1; bevel-art `plex.rs` and `plex4.rs`).
 
 use crate::fb::Framebuffer;
 use crate::layout::BarLayout;

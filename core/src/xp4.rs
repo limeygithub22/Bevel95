@@ -305,6 +305,7 @@ const P_START_HOT: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("plex4/sta
 const P_START_PRESSED: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("plex4/start-button-pressed", Look::WinXp);
 const P_WORD: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("plex4/start-word", Look::WinXp);
 const P_WORD_SHADOW: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("plex4/start-word-shadow", Look::WinXp);
+const P_FLAG: Pic = crate::art::pic_exactly::<{ 100 * 80 * 4 }>("plex4/start-flag", Look::WinXp);
 const P_TASK_NORMAL: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("plex4/task-button-normal", Look::WinXp);
 const P_TASK_HOT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("plex4/task-button-hot", Look::WinXp);
 const P_TASK_FRONT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("plex4/task-button-in-front", Look::WinXp);
@@ -459,7 +460,7 @@ fn master_pic(master: Master, state: i32) -> Icon {
 fn word_parts() -> [(Icon, Rect); 3] {
     let zune = variant() == Variant::Zune;
     let plex = variant() == Variant::Plex;
-    let flag = rgba(&FLAG, 100);
+    let flag = rgba(&if plex { P_FLAG } else { FLAG }, 100);
     let shadow = rgba(&if zune { Z_WORD_SHADOW } else if plex { P_WORD_SHADOW } else { WORD_SHADOW }, 164);
     let word = rgba(&if zune { Z_WORD } else if plex { P_WORD } else { WORD }, 164);
     // On the button, at 1x (the kit's manifest): the flag at (10, 5), the shadow and the word at (34, 8).

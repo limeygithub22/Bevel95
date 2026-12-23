@@ -1,5 +1,5 @@
 //! Windows XP's Plex visual style above size 1: the 4x masters of the bar's pictures (bevel-art
-//! keys `plex4/...`), Bevel95's recolour of its own XP 4x masters (`tools/dev/plex_assets.py`).
+//! keys `plex4/...`), built from the 1x Plex masters (`tools/dev/plex_real_assets.py`).
 //! Each is exactly 4 times its 1x Plex part (`plex.rs`), the same sizes as `xp4/...`.
 
 use crate::{Art, Depth, Entry, Look};
@@ -16,9 +16,10 @@ pub(crate) const ENTRIES: &[Entry] = &[
     plex("plex4/start-button-normal", include_bytes!("../assets/plex4/start-button-normal.rgba")),
     plex("plex4/start-button-hot", include_bytes!("../assets/plex4/start-button-hot.rgba")),
     plex("plex4/start-button-pressed", include_bytes!("../assets/plex4/start-button-pressed.rgba")),
-    // 164x64 each: the word and its shadow.
+    // 164x64 each: the word and its shadow; 100x80: Plex's Longhorn flag.
     plex("plex4/start-word", include_bytes!("../assets/plex4/start-word.rgba")),
     plex("plex4/start-word-shadow", include_bytes!("../assets/plex4/start-word-shadow.rgba")),
+    plex("plex4/start-flag", include_bytes!("../assets/plex4/start-flag.rgba")),
     // 200x112: the taskbar band.
     plex("plex4/taskbar", include_bytes!("../assets/plex4/taskbar.rgba")),
     // 104x112 each: the task button in its states (normal, under the pointer, in front, in front

@@ -216,18 +216,18 @@ const LEFT_TEXT: u32 = rgb(0x373738);
 const RIGHT_TEXT: u32 = rgb(0x0A246A);
 
 /// The left column's letters: XP's dark on blue; Zune's white on its dark panel (the Zune theme's
-/// own StartPanel.ProgList TextColor 255 255 255).
+/// own StartPanel.ProgList TextColor 255 255 255); Plex's white on its blue panel.
 fn left_text() -> u32 {
-    if crate::zune::active() {
+    if crate::zune::active() || crate::plex::active() {
         rgb(0xFFFFFF)
     } else {
         LEFT_TEXT
     }
 }
 
-/// The right column's letters: XP's dark blue; Zune's white (StartPanel.PlacesList).
+/// The right column's letters: XP's dark blue; Zune's and Plex's white (StartPanel.PlacesList).
 fn right_text() -> u32 {
-    if crate::zune::active() {
+    if crate::zune::active() || crate::plex::active() {
         rgb(0xFFFFFF)
     } else {
         RIGHT_TEXT
@@ -570,7 +570,7 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
                 }
                 let w = fonts.bold.measure_label(&entry.label);
                 let arrow = all_programs_arrow(r, w);
-                let label_color = if filled || crate::zune::active() { rgb(0xFFFFFF) } else { LEFT_TEXT };
+                let label_color = if filled || crate::zune::active() || crate::plex::active() { rgb(0xFFFFFF) } else { LEFT_TEXT };
                 text(fb, fonts.bold, arrow.x - 6 - w, r.y + 13, &entry.label, label_color, keys);
                 let state = i32::from(hot || filled);
                 crate::xp4::paint_part_as(crate::xp4::Master::MenuMoreArrow, fb, &pic(MORE_ARROW_PIC, 16), 2, state, (0, 0, 0, 0), arrow, false);
@@ -583,8 +583,9 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
                 // both states.
                 let (ix, iy) = (r.x + 7, r.y + 3);
                 let mut p = part(&pic(RIGHT_ICONS_PIC, 24), icon, 24);
-                if crate::zune::active() {
-                    // Zune's column is dark: XP's own icon with its alpha, no cut to take out.
+                if crate::zune::active() || crate::plex::active() {
+                    // Zune's and Plex's columns are dark: XP's own icon with its alpha, no cut
+                    // to take out (the cut holds XP's light column behind it).
                     p = crate::xp4::menu_icon(icon as u8, 24);
                 } else if hot {
                     p = over_fill(fb, &p, &crate::xp4::menu_icon(icon as u8, 24), ix, iy);

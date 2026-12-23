@@ -29,11 +29,10 @@ pub(crate) const ENTRIES: &[Entry] = &[
     // 50x30: the taskbar band, tiled (margins 0, 0, 15, 11).
     plex("plex/taskbar", include_bytes!("../assets/plex/taskbar.rgba")),
     // 99x90: the Start button, 3 states of 30 (normal, under the pointer, pressed; margins 6, 52,
-    // 13, 14), orange.
+    // 13, 14): the rounded blue button, its right corners round.
     plex("plex/start-button", include_bytes!("../assets/plex/start-button.rgba")),
-    // 72x90: the normal XP flag and the word "start", 3 states of 30 rows, see-through (made from
-    // the XP 4x flag and the Plex 4x word and shadow: XP's own 1x cut keeps XP's green face
-    // behind them).
+    // 72x90: PLEX_STARTBUTTON_BMP's Longhorn flag and white word "start", 3 states of 30 rows,
+    // see-through (placed where XP's flag and word stand, drawn at x 8 on the bar).
     plex("plex/start-word", include_bytes!("../assets/plex/start-word.rgba")),
     // 26x168: TaskBand's task button, 6 states of 28 (margins 17, 5, 15, 8).
     plex("plex/task-button", include_bytes!("../assets/plex/task-button.rgba")),
@@ -41,7 +40,8 @@ pub(crate) const ENTRIES: &[Entry] = &[
     plex("plex/task-flash", include_bytes!("../assets/plex/task-flash.rgba")),
     // 110x28: the notification area's background (margins 34, 10, 12, 12).
     plex("plex/tray", include_bytes!("../assets/plex/tray.rgba")),
-    // 19x120: the round arrow, closed then open, each 3 states of 20.
+    // 19x120: Plex's round arrow (TrayChevronHorizontal and its open picture), closed then open,
+    // each 3 states of 20.
     plex("plex/tray-chevron", include_bytes!("../assets/plex/tray-chevron.rgba")),
     // 13x168: Quick Launch's button, 6 states of 28 (margins 8, 3, 18, 8).
     plex("plex/quick-button", include_bytes!("../assets/plex/quick-button.rgba")),
@@ -59,10 +59,13 @@ pub(crate) const ENTRIES: &[Entry] = &[
     plex_xp("xp/luna-frame-left", include_bytes!("../assets/plex/luna-frame-left.rgba")),
     plex_xp("xp/luna-frame-right", include_bytes!("../assets/plex/luna-frame-right.rgba")),
     plex_xp("xp/luna-frame-bottom", include_bytes!("../assets/plex/luna-frame-bottom.rgba")),
-    // 21x168: CaptionButton and CloseButton, 8 states of 21 (active then inactive, 4 each).
+    // 21x168: CaptionButton and CloseButton, 8 states of 21 (active then inactive, 4 each): the
+    // small light rounded faces Plex shows (its own CaptionButton picture is empty, its glyphs
+    // are light on dark).
     plex_xp("xp/luna-caption-button", include_bytes!("../assets/plex/luna-caption-button.rgba")),
     plex_xp("xp/luna-close-button", include_bytes!("../assets/plex/luna-close-button.rgba")),
-    // 13x104: the 13-pixel glyphs, 8 states of 13.
+    // 13x104: the 13-pixel glyphs, 8 states of 13: Plex's own glyph shapes in the dark blue
+    // their light buttons use.
     plex_xp("xp/luna-glyph-minimize", include_bytes!("../assets/plex/luna-glyph-minimize.rgba")),
     plex_xp("xp/luna-glyph-maximize", include_bytes!("../assets/plex/luna-glyph-maximize.rgba")),
     plex_xp("xp/luna-glyph-restore", include_bytes!("../assets/plex/luna-glyph-restore.rgba")),
@@ -99,10 +102,11 @@ pub(crate) const ENTRIES: &[Entry] = &[
     plex_xp("xp/scroll-track-h", include_bytes!("../assets/plex/scroll-track-h.rgba")),
 
     // ---- The folder window (`core::folder`) ----
-    // 320x13 Rebar's ToolbarBackground; Toolbar.Button 20x138, ToolbarButtonsSplit 24x138,
     // ToolbarButtonsSplitDropdown 11x138 (6 states of 23), its arrow 5x18 (6 of 3); ComboButton
-    // 15x64 and its glyph 10x28; ListViewHeader's item 18x54 (3 states of 18) and the background
-    // right of the last column 1x17; Tab.TopTabItem 18x90 (5 states of 18); TreeView's glyph 9x18.
+    // 15x64; ListViewHeader's item 18x54 (3 states of 18) and the background right of the last
+    // column 1x17; Tab.TopTabItem 18x90 (5 states of 18); TreeView's glyph 9x18. (The rebar and
+    // its buttons keep Plex's own 314x11, 22x138 and 20x138 sizes: not XP's shapes, so the Plex
+    // folder window keeps XP's cream toolbar.)
     plex_xp("xp/folder-rebar", include_bytes!("../assets/plex/folder-rebar.rgba")),
     plex_xp("xp/folder-button", include_bytes!("../assets/plex/folder-button.rgba")),
     plex_xp("xp/folder-split", include_bytes!("../assets/plex/folder-split.rgba")),
@@ -117,18 +121,20 @@ pub(crate) const ENTRIES: &[Entry] = &[
     // 186x21: shellstyle's bitmap 112, the task pane's box header.
     plex_xp("xp/taskpane-header", include_bytes!("../assets/plex/taskpane-header.rgba")),
     // 21x92: the task pane's round button, 4 states of 23 (collapse, collapse hot, expand, expand
-    // hot), Plex's shellstyle bitmaps 100/104/102/106 (cream chevrons).
+    // hot), Plex's shellstyle bitmaps 100/104/102/106.
     plex_xp("xp/taskpane-button", include_bytes!("../assets/plex/taskpane-button.rgba")),
     // The folder window's status bar: StatusBackground 68x15, StatusPane 3x15.
     plex_xp("xp/status-back", include_bytes!("../assets/plex/status-back.rgba")),
     plex_xp("xp/status-pane", include_bytes!("../assets/plex/status-pane.rgba")),
 
     // ---- The Start menu (`core::xp_start`, `core::xp_cascade`) ----
-    // 120x63 StartPanel.UserPane; 156x4 ProgList; 180x6 PlacesList; 97x39 Logoff; 72x48
+    // 120x63 StartPanel.UserPane (Plex's blue band); 156x4 ProgList (Plex's blue MFU panel);
+    // 180x6 PlacesList (its blue places panel); 97x39 Logoff (its blue logoff band); 72x48
     // LogoffButtons (normal then under the pointer, 24x24 each); 55x55 UserPicture's frame; 4x2
-    // MorePrograms; 16x48 MoreProgramsArrow (normal, under the pointer); the two separators
-    // 160x2 and 134x2; StartGroupToolbarButton 184x22, its button 8x6, its separator 185x9; the
-    // folder picture 16x16.
+    // MorePrograms (the left column's blue); 16x48 MoreProgramsArrow (normal, under the pointer);
+    // the two separators 160x2 and 134x2 from Plex's 134x1 StartProgramsSeparator;
+    // StartGroupToolbarButton 184x22, its button 8x6, its separator 185x9; the folder picture
+    // 16x16.
     plex_xp("xp/menu-band", include_bytes!("../assets/plex/menu-band.rgba")),
     plex_xp("xp/menu-left", include_bytes!("../assets/plex/menu-left.rgba")),
     plex_xp("xp/menu-right", include_bytes!("../assets/plex/menu-right.rgba")),
