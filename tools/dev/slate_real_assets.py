@@ -261,8 +261,11 @@ def grad(w, h, top, bot, corners=0):
     return im
 
 
-def longhorn_flag4():
-    """The Longhorn flag, 100x80 (25x20 at 1x), drawn new: four wavy panes, red, green, blue, yellow."""
+def load_xp_flag4():
+    """XP's Start button flag (xp4/start-flag.rgba), 100x80."""
+    data = open(os.path.join(ROOT, "art", "assets", "xp4", "start-flag.rgba"), "rb").read()
+    return Image.frombytes("RGBA", (100, 80), data)
+
     W, H = 100, 80
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
@@ -522,7 +525,7 @@ def new_throbber():
     d = ImageDraw.Draw(im)
     d.ellipse([2, 2, 86, 86], fill=(72, 144, 214, 255), outline=(30, 72, 130, 255), width=4)
     d.ellipse([8, 6, 80, 70], fill=(116, 188, 244, 255))
-    flag = resize_area(longhorn_flag4(), 56, 46)
+    flag = resize_area(load_xp_flag4(), 56, 46)
     im.alpha_composite(flag, (16, 20))
     return resize_area(im, 22, 22)
 
@@ -634,7 +637,7 @@ def main():
     put("quick-icons", quick_icons, (16, 32))
 
     # The Start button's flag and white italic word (new drawings; Slate's StartButton.bmp is the pill only).
-    flag4 = longhorn_flag4()
+    flag4 = load_xp_flag4()
     word4, shadow4 = make_word4()
     flag1 = resize_area(flag4, 18, 18)
     word1 = resize_area(word4, 41, 16)
