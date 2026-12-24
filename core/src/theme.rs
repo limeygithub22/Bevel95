@@ -214,6 +214,8 @@ pub const ZUNE_OFFERED: bool = true;
 pub const PLEX_OFFERED: bool = true;
 /// Whether Windows Longhorn Slate is offered.
 pub const SLATE_OFFERED: bool = true;
+/// Whether Windows Longhorn Jade is offered.
+pub const JADE_OFFERED: bool = true;
 
 const FIVE_LOOKS: [(Era, BarStyle); 5] = [
     (Era::Win95, BarStyle::Classic),
@@ -224,7 +226,7 @@ const FIVE_LOOKS: [(Era, BarStyle); 5] = [
 ];
 /// Every look in the order a person meets them, Vista between XP and 7 as they came (Quick Search
 /// lists them so; the Theme menus too once Vista is offered).
-pub const EVERY_LOOK: [(Era, BarStyle); 9] = [
+pub const EVERY_LOOK: [(Era, BarStyle); 10] = [
     (Era::Win95, BarStyle::Classic),
     (Era::Win98, BarStyle::Classic),
     (Era::Win2000, BarStyle::Classic),
@@ -232,11 +234,12 @@ pub const EVERY_LOOK: [(Era, BarStyle); 9] = [
     (Era::Win2000, BarStyle::Zune),
     (Era::Win2000, BarStyle::Plex),
     (Era::Win2000, BarStyle::Slate),
+    (Era::Win2000, BarStyle::Jade),
     (Era::Win2000, BarStyle::Vista),
     (Era::Win2000, BarStyle::Seven),
 ];
 /// Every look with Windows 3.1 first (offered once `WIN31_OFFERED`).
-pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 10] = [
+pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 11] = [
     (Era::Win95, BarStyle::Win31),
     (Era::Win95, BarStyle::Classic),
     (Era::Win98, BarStyle::Classic),
@@ -245,6 +248,7 @@ pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 10] = [
     (Era::Win2000, BarStyle::Zune),
     (Era::Win2000, BarStyle::Plex),
     (Era::Win2000, BarStyle::Slate),
+    (Era::Win2000, BarStyle::Jade),
     (Era::Win2000, BarStyle::Vista),
     (Era::Win2000, BarStyle::Seven),
 ];
@@ -258,7 +262,7 @@ pub const LOOKS: &[(Era, BarStyle)] = if WIN31_OFFERED {
 
 /// The number a message between Bevel95's windows names a look by (`WM_BAR_THEME`): the five
 /// looks' old places, Vista after them, Windows 3.1 after Vista, whatever the menus show.
-const LOOK_CODES: [(Era, BarStyle); 10] = [
+const LOOK_CODES: [(Era, BarStyle); 11] = [
     (Era::Win95, BarStyle::Classic),
     (Era::Win98, BarStyle::Classic),
     (Era::Win2000, BarStyle::Classic),
@@ -269,6 +273,7 @@ const LOOK_CODES: [(Era, BarStyle); 10] = [
     (Era::Win2000, BarStyle::Seven),
     (Era::Win2000, BarStyle::Vista),
     (Era::Win95, BarStyle::Win31),
+    (Era::Win2000, BarStyle::Jade),
 ];
 
 /// The era a style runs over: 2000 under the later styles, 95 under 3.1 (its borrowed windows),

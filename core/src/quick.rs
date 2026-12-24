@@ -399,9 +399,9 @@ pub enum Sharp {
 /// Under XP: XP's own pictures where `xp_icons` has them, the B, else smoothly.
 pub fn sharp_picture(era: Era, style: BarStyle, action: Action, n: i32) -> Sharp {
     use BarCommand::*;
-    let smooth = || Sharp::Smooth(crate::xp4::resample(&picture_in(era, matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate), action).unwrap_or_else(|| crate::bevel_icon::icon(16)), n, n));
+    let smooth = || Sharp::Smooth(crate::xp4::resample(&picture_in(era, matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Jade), action).unwrap_or_else(|| crate::bevel_icon::icon(16)), n, n));
     let bevel = || Sharp::Own(crate::xp4::resample(&crate::bevel_icon::icon(32), n, n));
-    if matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate) {
+    if matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Jade) {
         use crate::xp_icons::{XpIcon, icon};
         return match action {
             Action::Bar(Explorer) => Sharp::Own(icon(XpIcon::WindowsExplorer, n)),
@@ -540,6 +540,7 @@ mod tests {
                 "Windows XP Zune look",
                 "Windows XP Plex look",
                 "Windows XP Slate look",
+                "Windows XP Jade look",
                 "Windows Vista look",
                 "Windows 7 look",
                 "Size 1\u{d7}",
