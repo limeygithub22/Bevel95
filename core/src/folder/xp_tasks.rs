@@ -630,7 +630,7 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
     } else if crate::plex::active() {
         (TEXT, 0xFF93_C4F7)
     } else if slate {
-        (0xFF37_3738, 0xFFF0_8A24)
+        (0xFF00_0000, 0xFFF0_8A24)
     } else {
         (TEXT, HOT)
     };
@@ -639,7 +639,7 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
     } else if crate::plex::active() {
         (BODY, TEXT, 0xFF93_C4F7)
     } else if slate {
-        (0xFFF0_F1F5, 0xFFFF_FFFF, 0xFFF0_8A24)
+        (0xFFF0_F1F5, 0xFF00_0000, 0xFFF0_8A24)
     } else {
         (BODY, TEXT, HOT)
     };
