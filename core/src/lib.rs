@@ -142,3 +142,4 @@ pub mod xp4;
 pub mod zune;
 pub mod plex;
 pub mod slate;
+pub mod jade;

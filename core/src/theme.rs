@@ -119,6 +119,8 @@ pub enum BarStyle {
     Plex,
     /// Windows Longhorn Slate (dark charcoal taskbar, glossy dark Start pill; 2026-12-23).
     Slate,
+    /// Windows Longhorn Jade (Jade taskbar; 2026-12-24).
+    Jade,
     Seven,
     /// Windows Vista Basic's taskbar and Start menu (2026-12-09; `vista`, `vista_start`): Bevel95's
     /// other windows as under the 7 style (the 2000 look), no classic desktop.
@@ -138,6 +140,7 @@ impl BarStyle {
             BarStyle::Zune => "zune",
             BarStyle::Plex => "plex",
             BarStyle::Slate => "slate",
+            BarStyle::Jade => "jade",
             BarStyle::Seven => "7",
             BarStyle::Vista => "vista",
             BarStyle::Win31 => "win31",
@@ -151,6 +154,7 @@ impl BarStyle {
             "zune" => Some(BarStyle::Zune),
             "plex" => Some(BarStyle::Plex),
             "slate" => Some(BarStyle::Slate),
+            "jade" => Some(BarStyle::Jade),
             "7" => Some(BarStyle::Seven),
             "vista" => Some(BarStyle::Vista),
             "win31" => Some(BarStyle::Win31),
@@ -186,7 +190,7 @@ impl BarStyle {
     /// the bar or the Start menu shows in the 2000 look, in True Color, without the classic desktop
     /// and Bevel95's own programs.
     pub const fn is_later(self) -> bool {
-        matches!(self, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Seven | BarStyle::Vista)
+        matches!(self, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Jade | BarStyle::Seven | BarStyle::Vista)
     }
 }
 
@@ -295,6 +299,7 @@ pub const fn look_title(era: Era, style: BarStyle) -> &'static str {
         BarStyle::Zune => "Windows XP Zune",
         BarStyle::Plex => "Windows XP Plex",
         BarStyle::Slate => "Windows XP Slate",
+        BarStyle::Jade => "Windows XP Jade",
         BarStyle::Seven => "Windows 7",
         BarStyle::Vista => "Windows Vista",
         BarStyle::Win31 => "Windows 3.1",
@@ -330,7 +335,7 @@ pub fn look_chosen(running: (Era, BarStyle), saved: BarStyle, chosen: (Era, BarS
 /// The theme Bevel95's own windows draw with when the bar draws with `bar`: under the XP style XP's
 /// dialog colours and Luna controls (`WINXP_DIALOGS`), else the bar's own.
 pub fn windows_theme(bar: &'static Theme) -> &'static Theme {
-    if matches!(bar.bar_style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate) {
+    if matches!(bar.bar_style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Jade) {
         windows_dialogs(bar.bar_style)
     } else {
         bar
@@ -345,6 +350,7 @@ pub fn windows_dialogs(style: BarStyle) -> &'static Theme {
         BarStyle::Zune => &WINXP_ZUNE_DIALOGS,
         BarStyle::Plex => &WINXP_PLEX_DIALOGS,
         BarStyle::Slate => &WINXP_SLATE_DIALOGS,
+        BarStyle::Jade => &WINXP_JADE_DIALOGS,
         _ => &WINXP_DIALOGS,
     }
 }
@@ -355,6 +361,7 @@ pub fn menus_for(style: BarStyle) -> &'static Theme {
         BarStyle::Zune => &WINXP_ZUNE_MENUS,
         BarStyle::Plex => &WINXP_PLEX_MENUS,
         BarStyle::Slate => &WINXP_SLATE_MENUS,
+        BarStyle::Jade => &WINXP_JADE_MENUS,
         _ => &WINXP_MENUS,
     }
 }
@@ -367,6 +374,7 @@ pub fn bar_theme(era: Era, depth: Depth, style: BarStyle) -> &'static Theme {
         BarStyle::Zune => &WINXP_ZUNE,
         BarStyle::Plex => &WINXP_PLEX,
         BarStyle::Slate => &WINXP_SLATE,
+        BarStyle::Jade => &WINXP_JADE,
         BarStyle::Seven => &WIN7,
         BarStyle::Vista => &WINVISTA,
         // No bar shows under 3.1; what the bar's process draws (its menus, the desktop's borrowed
@@ -1023,6 +1031,18 @@ pub const WINXP_SLATE: Theme = Theme {
     ..WIN2000
 };
 
+/// Windows Longhorn Jade (2026-12-24): the XP bar (30 high) with Jade's taskbar.
+pub const WINXP_JADE: Theme = Theme {
+    slug: "winxpjade",
+    bar_style: BarStyle::Jade,
+    bar: BarMetrics { height: 30, edge: 1, pad_y: 2 },
+    colors: Colors { clock_text: rgb(0xFFFFFF), flash_face: rgb(0x8A96A2), menu_highlight: rgb(0x6E7B86), menu_highlight_text: rgb(0xFFFFFF), ..WIN2000.colors },
+    start: StartMetrics { margin_left: 0, ..WIN2000.start },
+    task: TaskMetrics { gap_after_start: 8, spacing: 0, ..WIN2000.task },
+    tray: TrayMetrics { margin_x: 12, icon_step: 18, ..WIN2000.tray },
+    ..WIN2000
+};
+
 /// The menus of Bevel95's windows under the XP style (XP folder windows, 2026-11-30): XP's flat
 /// menus (the folder and programs' surveys: white, a 1-pixel ACA899 border, entries 17 rows, the
 /// text 20 from the menu's left, the selection a 316AC5 box 3 in from each side, a separator's
@@ -1093,8 +1113,17 @@ pub const WINXP_SLATE_MENUS: Theme = Theme {
     ..WINXP_MENUS
 };
 
+/// Jade's own flat menus.
+pub const WINXP_JADE_MENUS: Theme = Theme {
+    slug: "winxpjade",
+    bar_style: BarStyle::Jade,
+    colors: Colors { menu_highlight: rgb(0x6E7B86), menu_highlight_text: rgb(0xFFFFFF), ..WINXP_MENUS.colors },
+    ..WINXP_MENUS
+};
+
 /// XP's folder window's file area under Slate: the selection slate gray with white letters.
 pub const WINXP_SLATE_FILES: Theme = Theme { colors: Colors { face: rgb(0xF0F1F5), ..WINXP_SLATE_MENUS.colors }, ..WINXP_SLATE_MENUS };
+pub const WINXP_JADE_FILES: Theme = Theme { colors: Colors { face: rgb(0xF0F1F5), ..WINXP_JADE_MENUS.colors }, ..WINXP_JADE_MENUS };
 
 /// An XP folder window's file area: Zune's orange selection under Zune, Plex's blue under Plex,
 /// Slate's gray under Slate, else XP's blue.
@@ -1105,6 +1134,8 @@ pub fn files_theme() -> &'static Theme {
         &WINXP_PLEX_FILES
     } else if crate::slate::active() {
         &WINXP_SLATE_FILES
+    } else if crate::jade::active() {
+        &WINXP_JADE_FILES
     } else {
         &WINXP_FILES
     }
@@ -1165,6 +1196,24 @@ pub const WINXP_SLATE_DIALOGS: Theme = Theme {
         ..WINXP_SLATE_MENUS.colors
     },
     ..WINXP_SLATE_MENUS
+};
+
+/// Jade's own dialogs.
+pub const WINXP_JADE_DIALOGS: Theme = Theme {
+    slug: "winxpjade",
+    bar_style: BarStyle::Jade,
+    colors: Colors {
+        face: rgb(0xF0F1F5),
+        light: rgb(0xFFFFFF),
+        highlight: rgb(0xFFFFFF),
+        shadow: rgb(0xB4B4B4),
+        dark_shadow: rgb(0x746E6E),
+        etch: rgb(0xF0F1F5),
+        luna: true,
+        aero: false,
+        ..WINXP_JADE_MENUS.colors
+    },
+    ..WINXP_JADE_MENUS
 };
 
 /// Windows 7 Basic's taskbar (brief 114; `seven`, `seven_bar`): the 2000 look for everything else,

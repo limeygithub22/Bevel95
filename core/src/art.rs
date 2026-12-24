@@ -69,6 +69,12 @@ pub(crate) const fn pic_at(what: &str, look: Look, depth: Depth) -> Pic {
         {
             main = main.with_slate(Pic::in_file(place, len));
         }
+        // Its Jade counterpart, the same name for `Look::WinXpJade`.
+        if let Some((place, len)) = bevel_art::jade_place(what, depth)
+            && len == main.len()
+        {
+            main = main.with_jade(Pic::in_file(place, len));
+        }
     }
     main
 }

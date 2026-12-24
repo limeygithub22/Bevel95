@@ -58,6 +58,7 @@ mod zune4;
 mod plex;
 mod plex4;
 mod slate;
+mod jade;
 mod xp_window;
 
 /// The Windows a picture was taken from.
@@ -88,6 +89,9 @@ pub enum Look {
     /// Windows Longhorn Slate: Slate's own pictures of the things XP's `WinXp` names hold, under
     /// the same names, plus its own bar and Start menu masters (`slate.rs`).
     WinXpSlate,
+    /// Windows Longhorn Jade: Jade's own pictures of the things XP's `WinXp` names hold, under
+    /// the same names, plus its own bar and Start menu masters (`jade.rs`).
+    WinXpJade,
 }
 
 /// The screen it was taken from: True Color, or that Windows on a 16-color or 256-color screen.
@@ -151,6 +155,7 @@ const GROUPS: &[&[Entry]] = &[
     zune::ENTRIES,
     plex::ENTRIES,
     slate::ENTRIES,
+    jade::ENTRIES,
     assets::ENTRIES,
     start::ENTRIES,
     banner::ENTRIES,
@@ -230,6 +235,8 @@ pub const IN_FILE: &[&str] = &[
     "plex4/",
     "slate/",
     "slate4/",
+    "jade/",
+    "jade4/",
     "seven/",
     // The 7 style's masters above size 1 (2026-12-15).
     "seven4/",
@@ -386,6 +393,26 @@ pub const fn slate_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
             return match e.art {
                 Art::Bytes(b) if PLACES[i + zune::ENTRIES.len() + plex::ENTRIES.len()] != NOT_IN_FILE => {
                     Some((PLACES[i + zune::ENTRIES.len() + plex::ENTRIES.len()] as usize, b.len()))
+                }
+                _ => None,
+            };
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The place in the art file of the Jade counterpart (`Look::WinXpJade`) of the picture `what`:
+/// looked up in the fourth group (`jade::ENTRIES`, `GROUPS[3]`).
+pub const fn jade_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
+    let group = GROUPS[3];
+    let mut i = 0;
+    while i < group.len() {
+        let e = &group[i];
+        if e.depth as u8 == depth as u8 && same(e.what, what) && answers(e.looks, Look::WinXpJade) {
+            return match e.art {
+                Art::Bytes(b) if PLACES[i + zune::ENTRIES.len() + plex::ENTRIES.len() + slate::ENTRIES.len()] != NOT_IN_FILE => {
+                    Some((PLACES[i + zune::ENTRIES.len() + plex::ENTRIES.len() + slate::ENTRIES.len()] as usize, b.len()))
                 }
                 _ => None,
             };

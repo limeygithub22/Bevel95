@@ -186,7 +186,7 @@ pub fn commands() -> Vec<Command> {
     for &(era, style) in looks {
         let (words, key) = match style {
             BarStyle::Classic => (LOOK_WORDS, era.setting()),
-            BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate => (XP_WORDS, style.setting()),
+            BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Jade => (XP_WORDS, style.setting()),
             BarStyle::Seven => (SEVEN_WORDS, style.setting()),
             BarStyle::Vista => (VISTA_WORDS, style.setting()),
             BarStyle::Win31 => (WIN31_WORDS, style.setting()),
@@ -288,7 +288,7 @@ static STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 pub fn set_style(style: BarStyle) {
     let n = match style {
         BarStyle::Classic => 0,
-        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate => 1,
+        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Jade => 1,
         BarStyle::Seven => 2,
         BarStyle::Vista => 3,
         BarStyle::Win31 => 4,

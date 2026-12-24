@@ -72,12 +72,22 @@ const S_FLASH_PIC: art::Pic = art::pic_exactly::<{ 26 * 28 * 4 }>("slate/task-fl
 const S_TRAY_PIC: art::Pic = art::pic_exactly::<{ 110 * 28 * 4 }>("slate/tray", Look::WinXp);
 const S_CHEVRON_PIC: art::Pic = art::pic_exactly::<{ 19 * 120 * 4 }>("slate/tray-chevron", Look::WinXp);
 
+/// Jade's 1x masters (bevel-art `jade/...`), the same shapes composed for the Jade bar style.
+const J_TASKBAR_PIC: art::Pic = art::pic_exactly::<{ 50 * 30 * 4 }>("jade/taskbar", Look::WinXp);
+const J_START_PIC: art::Pic = art::pic_exactly::<{ 99 * 90 * 4 }>("jade/start-button", Look::WinXp);
+const J_WORD_PIC: art::Pic = art::pic_exactly::<{ 72 * 90 * 4 }>("jade/start-word", Look::WinXp);
+const J_TASK_PIC: art::Pic = art::pic_exactly::<{ 26 * 168 * 4 }>("jade/task-button", Look::WinXp);
+const J_FLASH_PIC: art::Pic = art::pic_exactly::<{ 26 * 28 * 4 }>("jade/task-flash", Look::WinXp);
+const J_TRAY_PIC: art::Pic = art::pic_exactly::<{ 110 * 28 * 4 }>("jade/tray", Look::WinXp);
+const J_CHEVRON_PIC: art::Pic = art::pic_exactly::<{ 19 * 120 * 4 }>("jade/tray-chevron", Look::WinXp);
+
 /// The XP picture or the active style's counterpart.
-fn pick(xp: art::Pic, zune: art::Pic, plex: art::Pic, slate: art::Pic) -> art::Pic {
+fn pick(xp: art::Pic, zune: art::Pic, plex: art::Pic, slate: art::Pic, jade: art::Pic) -> art::Pic {
     match crate::xp4::variant() {
         crate::xp4::Variant::Zune => zune,
         crate::xp4::Variant::Plex => plex,
         crate::xp4::Variant::Slate => slate,
+        crate::xp4::Variant::Jade => jade,
         _ => xp,
     }
 }
@@ -241,7 +251,7 @@ pub fn paint_bar(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, bar: &Bar) 
     let layout = bar_layout(theme, fonts, fb.width, bar);
     let h = theme.bar.height;
     // The band: TaskbarBackground tiled, its rows 15 and 16 repeated to the height.
-    crate::xp4::paint_part_as(crate::xp4::Master::Taskbar, fb, &luna(pick(TASKBAR_PIC, Z_TASKBAR_PIC, P_TASKBAR_PIC, S_TASKBAR_PIC), 50), 1, 0, (0, 0, 15, 11), Rect::new(0, 0, fb.width, h), true);
+    crate::xp4::paint_part_as(crate::xp4::Master::Taskbar, fb, &luna(pick(TASKBAR_PIC, Z_TASKBAR_PIC, P_TASKBAR_PIC, S_TASKBAR_PIC, J_TASKBAR_PIC), 50), 1, 0, (0, 0, 15, 11), Rect::new(0, 0, fb.width, h), true);
     // The Start button: StartButton's state (normal, under the pointer, pressed: also while the
     // menu is open), one wider than its hit box and 32 tall from the bar's top. Keep the original
     // pixels under the flag when widening the face (the flag is a cut on its own background).
@@ -252,8 +262,8 @@ pub fn paint_bar(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, bar: &Bar) 
     };
     let face = Rect::new(0, 0, layout.start.w + 1, 32);
     let left = if layout.start.w > START_W { 30 } else { 6 };
-    crate::xp4::paint_part_as(crate::xp4::Master::StartButton, fb, &luna(pick(START_PIC, Z_START_PIC, P_START_PIC, S_START_PIC), 99), 3, start, (left, 52, 13, 14), face, false);
-    let word = luna(pick(WORD_PIC, Z_WORD_PIC, P_WORD_PIC, S_WORD_PIC), 72);
+    crate::xp4::paint_part_as(crate::xp4::Master::StartButton, fb, &luna(pick(START_PIC, Z_START_PIC, P_START_PIC, S_START_PIC, J_START_PIC), 99), 3, start, (left, 52, 13, 14), face, false);
+    let word = luna(pick(WORD_PIC, Z_WORD_PIC, P_WORD_PIC, S_WORD_PIC, J_WORD_PIC), 72);
     let translated = crate::xp4::label::translation();
     if let Some(text) = translated {
         crate::xp4::label::paint(fb, &word, start, text);
@@ -375,8 +385,8 @@ fn paint_task(fb: &mut Framebuffer, fonts: &Fonts, r: Rect, task: &crate::paint:
     let whole = Rect::new(r.x, 0, r.w, h);
     let look = task_look(task, hot, pressed);
     match look {
-        None => crate::xp4::paint_part_as(crate::xp4::Master::TaskFlash, fb, &luna(pick(FLASH_PIC, Z_FLASH_PIC, P_FLASH_PIC, S_FLASH_PIC), 26), 1, 0, (4, 4, 4, 4), whole, false),
-        Some(state) => crate::xp4::paint_part_as(crate::xp4::Master::TaskButton, fb, &luna(pick(TASK_PIC, Z_TASK_PIC, P_TASK_PIC, S_TASK_PIC), 26), 6, state, (17, 5, 15, 8), whole, false),
+        None => crate::xp4::paint_part_as(crate::xp4::Master::TaskFlash, fb, &luna(pick(FLASH_PIC, Z_FLASH_PIC, P_FLASH_PIC, S_FLASH_PIC, J_FLASH_PIC), 26), 1, 0, (4, 4, 4, 4), whole, false),
+        Some(state) => crate::xp4::paint_part_as(crate::xp4::Master::TaskButton, fb, &luna(pick(TASK_PIC, Z_TASK_PIC, P_TASK_PIC, S_TASK_PIC, J_TASK_PIC), 26), 6, state, (17, 5, 15, 8), whole, false),
     }
     // Pushed in (held, in front): the picture and the label one pixel right and down; the label's
     // room moves with it (PROVISIONAL: no capture shows a cut label's end on a pushed button).
@@ -408,13 +418,13 @@ fn paint_tray(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, layout: &BarLa
     // TaskbarTray (margins 34, 10, 12, 12; red see-through): its first 9 columns see-through, so
     // it is laid from 9 columns left of the area's dark line (found on the owner's XP: exact).
     let r = Rect::new(layout.well.x - TRAY_LEFT, 0, layout.well.w + TRAY_LEFT, theme.bar.height);
-    crate::xp4::paint_part_as(crate::xp4::Master::Tray, fb, &luna(pick(TRAY_PIC, Z_TRAY_PIC, P_TRAY_PIC, S_TRAY_PIC), 110), 1, 0, (34, 10, 12, 12), r, false);
+    crate::xp4::paint_part_as(crate::xp4::Master::Tray, fb, &luna(pick(TRAY_PIC, Z_TRAY_PIC, P_TRAY_PIC, S_TRAY_PIC, J_TRAY_PIC), 110), 1, 0, (34, 10, 12, 12), r, false);
     // XP's round arrow (GitHub issue 13): closed or open, normal, under the pointer or held.
     if let (Some(open), Some(r)) = (bar.xp_arrow, layout.tray_arrow) {
         let hot = bar.pointer == Some(PointerPart::TrayArrow);
         let state = if hot && bar.pointer_down { 2 } else { i32::from(hot) };
         // (TrueSize: no margins; above size 1 upscaled, from its master for that state)
-        crate::xp4::paint_part_as(crate::xp4::Master::TrayChevron, fb, &luna(pick(CHEVRON_PIC, Z_CHEVRON_PIC, P_CHEVRON_PIC, S_CHEVRON_PIC), CHEVRON_W), 6, if open { 3 + state } else { state }, (0, 0, 0, 0), r, false);
+        crate::xp4::paint_part_as(crate::xp4::Master::TrayChevron, fb, &luna(pick(CHEVRON_PIC, Z_CHEVRON_PIC, P_CHEVRON_PIC, S_CHEVRON_PIC, J_CHEVRON_PIC), CHEVRON_W), 6, if open { 3 + state } else { state }, (0, 0, 0, 0), r, false);
     }
     for (icon, r) in bar.tray.iter().zip(&layout.tray) {
         if let Some(icon) = icon {

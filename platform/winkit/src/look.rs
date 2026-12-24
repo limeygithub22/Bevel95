@@ -113,6 +113,7 @@ fn for_settings(settings: &config::Config, scale: Scale) -> Look {
     bevel_core::zune::set_active(settings.bar_style == theme::BarStyle::Zune);
     bevel_core::plex::set_active(settings.bar_style == theme::BarStyle::Plex);
     bevel_core::slate::set_active(settings.bar_style == theme::BarStyle::Slate);
+    bevel_core::jade::set_active(settings.bar_style == theme::BarStyle::Jade);
     let look = for_look(settings.era, settings.colors, scale);
     if xp_frame(settings.bar_style) { Look { theme: theme::windows_dialogs(settings.bar_style), ..look } } else { look }
 }
@@ -121,7 +122,7 @@ fn for_settings(settings: &config::Config, scale: Scale) -> Look {
 /// file's pictures can be drawn. Without them (Setup's windows before anything is installed, its
 /// messages) the window keeps the 2000 look's classic frame (decisions.md, "The shared art file").
 fn xp_frame(style: theme::BarStyle) -> bool {
-    matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Slate) && bevel_core::art_file::available()
+    matches!(style, theme::BarStyle::Xp | theme::BarStyle::Zune | theme::BarStyle::Plex | theme::BarStyle::Slate | theme::BarStyle::Jade) && bevel_core::art_file::available()
 }
 
 fn settings() -> config::Config {
@@ -216,6 +217,7 @@ pub fn for_era(era: Era, scale: Scale) -> Look {
     bevel_core::zune::set_active(settings.bar_style == theme::BarStyle::Zune);
     bevel_core::plex::set_active(settings.bar_style == theme::BarStyle::Plex);
     bevel_core::slate::set_active(settings.bar_style == theme::BarStyle::Slate);
+    bevel_core::jade::set_active(settings.bar_style == theme::BarStyle::Jade);
     let look = for_look(era, settings.colors, scale);
     // The 2000 look under XP's bar style: XP's frame (XP folder windows), Zune's under Zune.
     if era == Era::Win2000 && xp_frame(settings.bar_style) { Look { theme: theme::windows_dialogs(settings.bar_style), ..look } } else { look }
@@ -226,6 +228,7 @@ pub fn for_look_in(era: Era, depth: Depth, scale: Scale, style: theme::BarStyle)
     bevel_core::zune::set_active(style == theme::BarStyle::Zune);
     bevel_core::plex::set_active(style == theme::BarStyle::Plex);
     bevel_core::slate::set_active(style == theme::BarStyle::Slate);
+    bevel_core::jade::set_active(style == theme::BarStyle::Jade);
     let look = for_look(era, depth, scale);
     if era == Era::Win2000 && xp_frame(style) { Look { theme: theme::windows_dialogs(style), ..look } } else { look }
 }

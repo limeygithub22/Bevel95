@@ -136,6 +136,7 @@ pub fn scale_key(style: crate::theme::BarStyle) -> &'static str {
             crate::theme::BarStyle::Zune => "scale_xp",
             crate::theme::BarStyle::Plex => "scale_xp",
             crate::theme::BarStyle::Slate => "scale_xp",
+            crate::theme::BarStyle::Jade => "scale_xp",
         crate::theme::BarStyle::Seven => "scale_7",
         crate::theme::BarStyle::Vista => "scale_vista",
     }
@@ -156,6 +157,7 @@ impl Config {
             crate::theme::BarStyle::Zune => self.scale_xp,
             crate::theme::BarStyle::Plex => self.scale_xp,
             crate::theme::BarStyle::Slate => self.scale_xp,
+            crate::theme::BarStyle::Jade => self.scale_xp,
             crate::theme::BarStyle::Seven => self.scale_7,
             crate::theme::BarStyle::Vista => self.scale_vista,
         }
@@ -169,6 +171,7 @@ impl Config {
             crate::theme::BarStyle::Zune => self.scale_xp = scale,
             crate::theme::BarStyle::Plex => self.scale_xp = scale,
             crate::theme::BarStyle::Slate => self.scale_xp = scale,
+            crate::theme::BarStyle::Jade => self.scale_xp = scale,
             crate::theme::BarStyle::Seven => self.scale_7 = scale,
             crate::theme::BarStyle::Vista => self.scale_vista = scale,
         }

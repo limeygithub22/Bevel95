@@ -1481,7 +1481,7 @@ fn set_look(v: &mut Values, look: Part) {
 /// The Look list's chosen entry for `values`.
 fn look_part(values: &Values) -> Part {
     match values.bar_style {
-        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex | crate::theme::BarStyle::Slate => Part::LookXp,
+        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex | crate::theme::BarStyle::Slate | crate::theme::BarStyle::Jade => Part::LookXp,
         crate::theme::BarStyle::Seven => Part::LookSeven,
         crate::theme::BarStyle::Vista => Part::LookVista,
         crate::theme::BarStyle::Classic => Part::Look(values.era),
