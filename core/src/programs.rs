@@ -212,8 +212,8 @@ pub fn later_place(style: crate::theme::BarStyle, file: &str) -> Option<&'static
     match (style, file) {
         (BarStyle::Classic, _) => None,
         (_, "folders.exe") => Some(&[ACCESSORIES]),
-        (BarStyle::Xp | BarStyle::Zune | BarStyle::Plex, "calculator.exe" | "notepad.exe" | "paint.exe") => Some(&[ACCESSORIES]),
-        (BarStyle::Xp | BarStyle::Zune | BarStyle::Plex, "minefield.exe" | "solitaire.exe") => Some(&["Games"]),
+        (BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate, "calculator.exe" | "notepad.exe" | "paint.exe") => Some(&[ACCESSORIES]),
+        (BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate, "minefield.exe" | "solitaire.exe") => Some(&["Games"]),
         _ => None,
     }
 }
@@ -896,7 +896,7 @@ mod tests {
                     let mut tree = Folder::default();
                     add_own_programs_later(&mut tree, style, |p| Some(p.file.into()));
                     tree.localize_start(|file| OWN_PROGRAMS.iter().find(|p| p.file == file).map(|p| p.name));
-                    if style == BarStyle::Xp || style == BarStyle::Zune || style == BarStyle::Plex {
+                    if matches!(style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate) {
                         for group in std::iter::once(&tree).chain(&tree.folders) {
                             let menu = group.menu(None, |_| None);
                             let layout = crate::xp_cascade::layout(&fonts, &menu, 600);

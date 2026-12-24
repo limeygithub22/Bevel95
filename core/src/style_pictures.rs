@@ -236,7 +236,7 @@ pub fn network_shown(style: crate::theme::BarStyle, n: &Network) -> (bool, bool,
     use crate::theme::BarStyle;
     match style {
         BarStyle::Classic | BarStyle::Win31 => (n.connected, n.sending, n.receiving, false, 0),
-        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex => (n.connected, n.sending, n.receiving, is_cable(n), 0),
+        BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate => (n.connected, n.sending, n.receiving, is_cable(n), 0),
         BarStyle::Seven | BarStyle::Vista => {
             let cable = is_cable(n);
             (n.connected, false, false, cable, if n.connected && !cable { seven_bars(n.signal) } else { 0 })

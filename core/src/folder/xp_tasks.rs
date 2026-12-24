@@ -51,6 +51,9 @@ const HOT: u32 = 0xFF42_8EFF;
 /// the boxes' F1EEE9, the titles FFEDC8 and under the pointer FFFFFF, the links 454545 and
 /// 808080 under the pointer.
 const ZUNE_TOP: (i32, i32, i32) = (128, 128, 128);
+/// Slate's task pane gradient (Slate.msstyles ExplorerBar: 162 170 172 to 92 100 102).
+const SLATE_TOP: (i32, i32, i32) = (162, 170, 172);
+const SLATE_BOTTOM: (i32, i32, i32) = (92, 100, 102);
 const ZUNE_BOTTOM: (i32, i32, i32) = (69, 69, 69);
 const ZUNE_BODY: u32 = 0xFFF1_EEE9;
 const ZUNE_TITLE: u32 = 0xFFFF_EDC8;
@@ -580,7 +583,13 @@ fn task_bytes(name: &str) -> &'static [u8] {
 
 /// The gradient's colour on row `row` of `rows`.
 fn gradient(row: i32, rows: i32) -> u32 {
-    let (top, bottom) = if crate::zune::active() { (ZUNE_TOP, ZUNE_BOTTOM) } else { (TOP, BOTTOM) };
+    let (top, bottom) = if crate::zune::active() {
+        (ZUNE_TOP, ZUNE_BOTTOM)
+    } else if crate::slate::active() {
+        (SLATE_TOP, SLATE_BOTTOM)
+    } else {
+        (TOP, BOTTOM)
+    };
     let n = (rows - 1).max(1);
     let row = row.clamp(0, n);
     let mix = |a: i32, b: i32| ((a * (n - row) + b * row) / n) as u32;
@@ -615,8 +624,25 @@ fn paint_pane(fb: &mut Framebuffer, r: Rect, laid: &Laid, regular: &Font, bold: 
         p.hline(1, row, r.w - 1, gradient(row + scroll, laid.height.max(r.h - 1)));
     }
     let zune = crate::zune::active();
-    let (title_normal, title_hot) = if zune { (ZUNE_TITLE, WHITE) } else if crate::plex::active() { (TEXT, 0xFF93_C4F7) } else { (TEXT, HOT) };
-    let (body_fill, link_normal, link_hot) = if zune { (ZUNE_BODY, ZUNE_TEXT, ZUNE_HOT) } else if crate::plex::active() { (BODY, TEXT, 0xFF93_C4F7) } else { (BODY, TEXT, HOT) };
+    let slate = crate::slate::active();
+    let (title_normal, title_hot) = if zune {
+        (ZUNE_TITLE, WHITE)
+    } else if crate::plex::active() {
+        (TEXT, 0xFF93_C4F7)
+    } else if slate {
+        (0xFF37_3738, 0xFFF0_8A24)
+    } else {
+        (TEXT, HOT)
+    };
+    let (body_fill, link_normal, link_hot) = if zune {
+        (ZUNE_BODY, ZUNE_TEXT, ZUNE_HOT)
+    } else if crate::plex::active() {
+        (BODY, TEXT, 0xFF93_C4F7)
+    } else if slate {
+        (0xFFF0_F1F5, 0xFFFF_FFFF, 0xFFF0_8A24)
+    } else {
+        (BODY, TEXT, HOT)
+    };
     let header = crate::luna::icon_of(HEADER, 186);
     let buttons = crate::luna::icon_of(BUTTONS, BUTTON_W);
     for b in &laid.boxes {

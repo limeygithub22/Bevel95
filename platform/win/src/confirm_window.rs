@@ -49,6 +49,8 @@ pub fn ask_choice(
 /// Opens the extension warning (posted by the desktop's thread), where USER put a message box on
 /// the main screen. `by_keyboard`: the name was taken with Enter.
 pub fn ask_rename(by_keyboard: bool) {
+    // Windows XP's exclamation sound, as its message box with the warning picture played it.
+    crate::xp_sound::play(crate::xp_sound::Cue::Exclamation);
     let Some(place) = place() else {
         crate::desktop::rename_warning_answered(false);
         return;
@@ -59,6 +61,7 @@ pub fn ask_rename(by_keyboard: bool) {
 /// A name typed in the desktop's rename box that cannot be a file's name: the look's message;
 /// once it has gone the box opens again (as after the extension warning's No).
 pub fn bad_name() {
+    crate::xp_sound::play(crate::xp_sound::Cue::Error);
     let Some(place) = place() else {
         crate::desktop::rename_warning_answered(false);
         return;
@@ -69,6 +72,8 @@ pub fn bad_name() {
 /// One of the bar's own messages (`title`, `text`) in the look's message window, in the middle of
 /// the bar's screen.
 pub fn message(title: &str, text: &str) {
+    // Windows XP's error sound: the look's message box shows the error picture.
+    crate::xp_sound::play(crate::xp_sound::Cue::Error);
     if let Some(place) = place() {
         confirm::show_message(place, title, text);
     }

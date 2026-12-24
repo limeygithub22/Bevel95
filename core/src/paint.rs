@@ -151,7 +151,7 @@ pub enum LiveIcon {
 /// true picture of `Scale::rect(box)`'s size there over the enlarged bar.
 pub fn live_icon_boxes(theme: &Theme, fonts: &Fonts, width: i32, bar: &Bar) -> Vec<(LiveIcon, Rect)> {
     match theme.bar_style {
-        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex => crate::xp::live_icon_boxes(theme, fonts, width, bar),
+        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex | crate::theme::BarStyle::Slate => crate::xp::live_icon_boxes(theme, fonts, width, bar),
         crate::theme::BarStyle::Seven => crate::seven_bar::live_icon_boxes(fonts, width, bar),
         crate::theme::BarStyle::Vista => crate::vista::live_icon_boxes(fonts, width, bar),
         // 3.1 has no bar (its theme is the 95 look's in 16 colors, `theme::bar_theme`).
@@ -185,7 +185,7 @@ pub struct Pinned {
 /// Where everything of `bar` goes on a bar `width` wide, as `paint_bar` lays it out.
 pub fn bar_layout(theme: &Theme, fonts: &Fonts, width: i32, bar: &Bar) -> BarLayout {
     match theme.bar_style {
-        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex => return crate::xp::bar_layout(theme, fonts, width, bar),
+        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex | crate::theme::BarStyle::Slate => return crate::xp::bar_layout(theme, fonts, width, bar),
         crate::theme::BarStyle::Seven => return crate::seven_bar::bar_layout(fonts, width, bar),
         crate::theme::BarStyle::Vista => return crate::vista::bar_layout(fonts, width, bar),
         crate::theme::BarStyle::Classic | crate::theme::BarStyle::Win31 => {}
@@ -203,6 +203,7 @@ pub fn paint_bar(fb: &mut Framebuffer, theme: &Theme, fonts: &Fonts, bar: &Bar) 
         crate::theme::BarStyle::Xp => return crate::xp::paint_bar(fb, theme, fonts, bar),
         crate::theme::BarStyle::Zune => return crate::zune::paint_bar(fb, theme, fonts, bar),
         crate::theme::BarStyle::Plex => return crate::plex::paint_bar(fb, theme, fonts, bar),
+        crate::theme::BarStyle::Slate => return crate::slate::paint_bar(fb, theme, fonts, bar),
         crate::theme::BarStyle::Seven => return crate::seven_bar::paint_bar(fb, fonts, bar),
         crate::theme::BarStyle::Vista => return crate::vista::paint_bar(fb, fonts, bar),
         crate::theme::BarStyle::Classic | crate::theme::BarStyle::Win31 => {}

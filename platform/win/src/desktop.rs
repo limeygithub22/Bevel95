@@ -1158,7 +1158,7 @@ pub fn ask_take_off(targets: &[Target], by_keyboard: bool) {
     let systems: Vec<System> = targets.iter().filter_map(|t| if let ItemKind::System(s) = t.kind { Some(s) } else { None }).collect();
     // Where they come back: Display Properties > Effects in 98 and 2000, Desktop Icons in 95 and XP.
     let place = crate::bar::with_app(|app| {
-        bevel_core::desktop_icons::put_back_place(app.era, matches!(app.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex))
+        bevel_core::desktop_icons::put_back_place(app.era, matches!(app.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate))
     })
     .unwrap_or_else(|| bevel_core::desktop_icons::put_back_place(bevel_core::theme::Era::Win95, false));
     let question = match targets {

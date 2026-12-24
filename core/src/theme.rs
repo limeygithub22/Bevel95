@@ -117,6 +117,8 @@ pub enum BarStyle {
     Zune,
     /// Windows XP's Plex visual style (blue taskbar; 2026-12-22).
     Plex,
+    /// Windows Longhorn Slate (dark charcoal taskbar, glossy dark Start pill; 2026-12-23).
+    Slate,
     Seven,
     /// Windows Vista Basic's taskbar and Start menu (2026-12-09; `vista`, `vista_start`): Bevel95's
     /// other windows as under the 7 style (the 2000 look), no classic desktop.
@@ -135,6 +137,7 @@ impl BarStyle {
             BarStyle::Xp => "xp",
             BarStyle::Zune => "zune",
             BarStyle::Plex => "plex",
+            BarStyle::Slate => "slate",
             BarStyle::Seven => "7",
             BarStyle::Vista => "vista",
             BarStyle::Win31 => "win31",
@@ -147,6 +150,7 @@ impl BarStyle {
             "xp" => Some(BarStyle::Xp),
             "zune" => Some(BarStyle::Zune),
             "plex" => Some(BarStyle::Plex),
+            "slate" => Some(BarStyle::Slate),
             "7" => Some(BarStyle::Seven),
             "vista" => Some(BarStyle::Vista),
             "win31" => Some(BarStyle::Win31),
@@ -182,7 +186,7 @@ impl BarStyle {
     /// the bar or the Start menu shows in the 2000 look, in True Color, without the classic desktop
     /// and Bevel95's own programs.
     pub const fn is_later(self) -> bool {
-        matches!(self, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Seven | BarStyle::Vista)
+        matches!(self, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Seven | BarStyle::Vista)
     }
 }
 
@@ -204,6 +208,8 @@ pub const VISTA_OFFERED: bool = true;
 pub const ZUNE_OFFERED: bool = true;
 /// Whether Windows XP's Plex visual style is offered.
 pub const PLEX_OFFERED: bool = true;
+/// Whether Windows Longhorn Slate is offered.
+pub const SLATE_OFFERED: bool = true;
 
 const FIVE_LOOKS: [(Era, BarStyle); 5] = [
     (Era::Win95, BarStyle::Classic),
@@ -214,18 +220,19 @@ const FIVE_LOOKS: [(Era, BarStyle); 5] = [
 ];
 /// Every look in the order a person meets them, Vista between XP and 7 as they came (Quick Search
 /// lists them so; the Theme menus too once Vista is offered).
-pub const EVERY_LOOK: [(Era, BarStyle); 8] = [
+pub const EVERY_LOOK: [(Era, BarStyle); 9] = [
     (Era::Win95, BarStyle::Classic),
     (Era::Win98, BarStyle::Classic),
     (Era::Win2000, BarStyle::Classic),
     (Era::Win2000, BarStyle::Xp),
     (Era::Win2000, BarStyle::Zune),
     (Era::Win2000, BarStyle::Plex),
+    (Era::Win2000, BarStyle::Slate),
     (Era::Win2000, BarStyle::Vista),
     (Era::Win2000, BarStyle::Seven),
 ];
 /// Every look with Windows 3.1 first (offered once `WIN31_OFFERED`).
-pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 9] = [
+pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 10] = [
     (Era::Win95, BarStyle::Win31),
     (Era::Win95, BarStyle::Classic),
     (Era::Win98, BarStyle::Classic),
@@ -233,6 +240,7 @@ pub const ALL_EIGHT_LOOKS: [(Era, BarStyle); 9] = [
     (Era::Win2000, BarStyle::Xp),
     (Era::Win2000, BarStyle::Zune),
     (Era::Win2000, BarStyle::Plex),
+    (Era::Win2000, BarStyle::Slate),
     (Era::Win2000, BarStyle::Vista),
     (Era::Win2000, BarStyle::Seven),
 ];
@@ -246,13 +254,14 @@ pub const LOOKS: &[(Era, BarStyle)] = if WIN31_OFFERED {
 
 /// The number a message between Bevel95's windows names a look by (`WM_BAR_THEME`): the five
 /// looks' old places, Vista after them, Windows 3.1 after Vista, whatever the menus show.
-const LOOK_CODES: [(Era, BarStyle); 9] = [
+const LOOK_CODES: [(Era, BarStyle); 10] = [
     (Era::Win95, BarStyle::Classic),
     (Era::Win98, BarStyle::Classic),
     (Era::Win2000, BarStyle::Classic),
     (Era::Win2000, BarStyle::Xp),
     (Era::Win2000, BarStyle::Zune),
     (Era::Win2000, BarStyle::Plex),
+    (Era::Win2000, BarStyle::Slate),
     (Era::Win2000, BarStyle::Seven),
     (Era::Win2000, BarStyle::Vista),
     (Era::Win95, BarStyle::Win31),
@@ -285,6 +294,7 @@ pub const fn look_title(era: Era, style: BarStyle) -> &'static str {
         BarStyle::Xp => "Windows XP",
         BarStyle::Zune => "Windows XP Zune",
         BarStyle::Plex => "Windows XP Plex",
+        BarStyle::Slate => "Windows XP Slate",
         BarStyle::Seven => "Windows 7",
         BarStyle::Vista => "Windows Vista",
         BarStyle::Win31 => "Windows 3.1",
@@ -320,7 +330,7 @@ pub fn look_chosen(running: (Era, BarStyle), saved: BarStyle, chosen: (Era, BarS
 /// The theme Bevel95's own windows draw with when the bar draws with `bar`: under the XP style XP's
 /// dialog colours and Luna controls (`WINXP_DIALOGS`), else the bar's own.
 pub fn windows_theme(bar: &'static Theme) -> &'static Theme {
-    if matches!(bar.bar_style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex) {
+    if matches!(bar.bar_style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate) {
         windows_dialogs(bar.bar_style)
     } else {
         bar
@@ -334,6 +344,7 @@ pub fn windows_dialogs(style: BarStyle) -> &'static Theme {
     match style {
         BarStyle::Zune => &WINXP_ZUNE_DIALOGS,
         BarStyle::Plex => &WINXP_PLEX_DIALOGS,
+        BarStyle::Slate => &WINXP_SLATE_DIALOGS,
         _ => &WINXP_DIALOGS,
     }
 }
@@ -343,6 +354,7 @@ pub fn menus_for(style: BarStyle) -> &'static Theme {
     match style {
         BarStyle::Zune => &WINXP_ZUNE_MENUS,
         BarStyle::Plex => &WINXP_PLEX_MENUS,
+        BarStyle::Slate => &WINXP_SLATE_MENUS,
         _ => &WINXP_MENUS,
     }
 }
@@ -354,6 +366,7 @@ pub fn bar_theme(era: Era, depth: Depth, style: BarStyle) -> &'static Theme {
         BarStyle::Xp => &WINXP,
         BarStyle::Zune => &WINXP_ZUNE,
         BarStyle::Plex => &WINXP_PLEX,
+        BarStyle::Slate => &WINXP_SLATE,
         BarStyle::Seven => &WIN7,
         BarStyle::Vista => &WINVISTA,
         // No bar shows under 3.1; what the bar's process draws (its menus, the desktop's borrowed
@@ -997,6 +1010,19 @@ pub const WINXP_PLEX: Theme = Theme {
     ..WIN2000
 };
 
+/// Windows Longhorn Slate (2026-12-23): the XP bar (30 high) with Slate's dark charcoal taskbar
+/// and glossy dark Start pill.
+pub const WINXP_SLATE: Theme = Theme {
+    slug: "winxpslate",
+    bar_style: BarStyle::Slate,
+    bar: BarMetrics { height: 30, edge: 1, pad_y: 2 },
+    colors: Colors { clock_text: rgb(0xFFFFFF), flash_face: rgb(0x8A96A2), menu_highlight: rgb(0x6E7B86), menu_highlight_text: rgb(0xFFFFFF), ..WIN2000.colors },
+    start: StartMetrics { margin_left: 0, ..WIN2000.start },
+    task: TaskMetrics { gap_after_start: 8, spacing: 0, ..WIN2000.task },
+    tray: TrayMetrics { margin_x: 12, icon_step: 18, ..WIN2000.tray },
+    ..WIN2000
+};
+
 /// The menus of Bevel95's windows under the XP style (XP folder windows, 2026-11-30): XP's flat
 /// menus (the folder and programs' surveys: white, a 1-pixel ACA899 border, entries 17 rows, the
 /// text 20 from the menu's left, the selection a 316AC5 box 3 in from each side, a separator's
@@ -1058,9 +1084,30 @@ pub const WINXP_PLEX_MENUS: Theme = Theme {
 /// XP's folder window's file area under Plex: the selection Plex blue with white letters.
 pub const WINXP_PLEX_FILES: Theme = Theme { colors: Colors { face: rgb(0xD5E6FA), ..WINXP_PLEX_MENUS.colors }, ..WINXP_PLEX_MENUS };
 
-/// An XP folder window's file area: Zune's orange selection under Zune, Plex's blue under Plex, else XP's blue.
+/// Slate's own flat menus: Slate's slate gray highlight (110 123 134) with white letters; the
+/// rest as XP's.
+pub const WINXP_SLATE_MENUS: Theme = Theme {
+    slug: "winxpslate",
+    bar_style: BarStyle::Slate,
+    colors: Colors { menu_highlight: rgb(0x6E7B86), menu_highlight_text: rgb(0xFFFFFF), ..WINXP_MENUS.colors },
+    ..WINXP_MENUS
+};
+
+/// XP's folder window's file area under Slate: the selection slate gray with white letters.
+pub const WINXP_SLATE_FILES: Theme = Theme { colors: Colors { face: rgb(0xF0F1F5), ..WINXP_SLATE_MENUS.colors }, ..WINXP_SLATE_MENUS };
+
+/// An XP folder window's file area: Zune's orange selection under Zune, Plex's blue under Plex,
+/// Slate's gray under Slate, else XP's blue.
 pub fn files_theme() -> &'static Theme {
-    if crate::zune::active() { &WINXP_ZUNE_FILES } else if crate::plex::active() { &WINXP_PLEX_FILES } else { &WINXP_FILES }
+    if crate::zune::active() {
+        &WINXP_ZUNE_FILES
+    } else if crate::plex::active() {
+        &WINXP_PLEX_FILES
+    } else if crate::slate::active() {
+        &WINXP_SLATE_FILES
+    } else {
+        &WINXP_FILES
+    }
 }
 
 /// Bevel95's windows under the Zune style: the same dialog face as XP's and Zune's own pictures
@@ -1099,6 +1146,25 @@ pub const WINXP_PLEX_DIALOGS: Theme = Theme {
         ..WINXP_PLEX_MENUS.colors
     },
     ..WINXP_PLEX_MENUS
+};
+
+/// Bevel95's windows under the Slate style: Slate's own silver dialog face and edges, with Slate's
+/// highlights.
+pub const WINXP_SLATE_DIALOGS: Theme = Theme {
+    slug: "winxpslate",
+    bar_style: BarStyle::Slate,
+    colors: Colors {
+        face: rgb(0xF0F1F5),
+        light: rgb(0xFFFFFF),
+        highlight: rgb(0xFFFFFF),
+        shadow: rgb(0xB4B4B4),
+        dark_shadow: rgb(0x746E6E),
+        etch: rgb(0xF0F1F5),
+        luna: true,
+        aero: false,
+        ..WINXP_SLATE_MENUS.colors
+    },
+    ..WINXP_SLATE_MENUS
 };
 
 /// Windows 7 Basic's taskbar (brief 114; `seven`, `seven_bar`): the 2000 look for everything else,

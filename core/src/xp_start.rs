@@ -106,7 +106,15 @@ fn over_fill(fb: &Framebuffer, cut: &Icon, native: &Icon, x: i32, y: i32) -> Ico
 /// The fill under the pointer (`HOT`, flat), recorded so that the UPSCALED way lays it in its 1x
 /// box times the size.
 fn hot_fill(fb: &mut Framebuffer, r: Rect) {
-    let color = if crate::zune::active() { ZUNE_HOT } else if crate::plex::active() { PLEX_HOT } else { HOT };
+    let color = if crate::zune::active() {
+        ZUNE_HOT
+    } else if crate::plex::active() {
+        PLEX_HOT
+    } else if crate::slate::active() {
+        SLATE_HOT
+    } else {
+        HOT
+    };
     let one = Icon { width: 1, height: 1, pixels: vec![color] };
     crate::xp4::paint_part_as(crate::xp4::Master::MenuFill, fb, &one, 1, 0, (0, 0, 0, 0), r, false);
 }
@@ -212,6 +220,8 @@ pub const HOT: u32 = rgb(0x316AC5);
 pub const ZUNE_HOT: u32 = rgb(0xE07A2A);
 /// Plex's own highlight: its blue.
 pub const PLEX_HOT: u32 = rgb(0x93C4F7);
+/// Slate's own highlight: its slate gray.
+pub const SLATE_HOT: u32 = rgb(0x6E7B86);
 const LEFT_TEXT: u32 = rgb(0x373738);
 const RIGHT_TEXT: u32 = rgb(0x0A246A);
 
@@ -229,6 +239,8 @@ fn left_text() -> u32 {
 fn right_text() -> u32 {
     if crate::zune::active() || crate::plex::active() {
         rgb(0xFFFFFF)
+    } else if crate::slate::active() {
+        LEFT_TEXT
     } else {
         RIGHT_TEXT
     }
@@ -465,7 +477,13 @@ const NAME_SHADOW: u32 = 0x09_428B;
 fn paint_name(fb: &mut Framebuffer, user: &str) {
     let font = crate::text::xp_user_name();
     // Zune's own text shadow (the Zune theme's StartPanel.UserPane textshadowcolor 35 24 20).
-    let name_shadow = if crate::zune::active() { 0x23_1814 } else { NAME_SHADOW };
+    let name_shadow = if crate::zune::active() {
+        0x23_1814
+    } else if crate::slate::active() {
+        0x33_3333
+    } else {
+        NAME_SHADOW
+    };
     let name = font.elide(user, fb.width - NAME_X);
     // The letters' ink, 2 pixels in from the mask's corner.
     let (w, h) = (font.measure(&name) + 8, font.height + 4);
@@ -583,9 +601,9 @@ pub fn paint(fb: &mut Framebuffer, fonts: &Fonts, menu: &Menu, layout: &MenuLayo
                 // both states.
                 let (ix, iy) = (r.x + 7, r.y + 3);
                 let mut p = part(&pic(RIGHT_ICONS_PIC, 24), icon, 24);
-                if crate::zune::active() || crate::plex::active() {
-                    // Zune's and Plex's columns are dark: XP's own icon with its alpha, no cut
-                    // to take out (the cut holds XP's light column behind it).
+                if crate::zune::active() || crate::plex::active() || crate::slate::active() {
+                    // Zune's, Plex's and Slate's columns have their own icons (`menu_icon`): the
+                    // native icon with its alpha, no cut to take out.
                     p = crate::xp4::menu_icon(icon as u8, 24);
                 } else if hot {
                     p = over_fill(fb, &p, &crate::xp4::menu_icon(icon as u8, 24), ix, iy);

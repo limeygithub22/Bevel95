@@ -202,7 +202,7 @@ pub fn numbers_for(style: crate::theme::BarStyle) -> Taken {
     use crate::theme::BarStyle;
     match style {
         BarStyle::Seven | BarStyle::Vista => Taken::All,
-        BarStyle::Classic | BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Win31 => Taken::Plain,
+        BarStyle::Classic | BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate | BarStyle::Win31 => Taken::Plain,
     }
 }
 

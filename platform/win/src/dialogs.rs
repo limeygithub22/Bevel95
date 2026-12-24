@@ -247,7 +247,7 @@ fn open_choosing(kind: DialogKind, choice: Option<ShutDownChoice>) {
     }
     // Under XP's style XP's own dialogs (2026-12-04): Run in Luna's controls with XP's picture, and
     // XP's Turn off computer and Log Off Windows.
-    let xp = matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex);
+    let xp = matches!(style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate);
     let scale = with_app(|app| app.scale).unwrap_or_default();
     let screen = Rect::new(monitor.left, monitor.top, rect_w(&monitor), rect_h(&monitor));
     // Windows 95, 98 and 2000 dimmed the screen behind Shut Down with black dots; XP turned it gray

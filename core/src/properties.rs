@@ -833,7 +833,7 @@ impl Properties {
     /// Whether the 7 style is shown: every size is Windows 7's own rule there (brief 118), so the
     /// box and "Drawn as" act on nothing and are grey.
     fn xp(&self) -> bool {
-        self.values.bar_style == BarStyle::Xp || self.values.bar_style == BarStyle::Zune || self.values.bar_style == BarStyle::Plex
+        matches!(self.values.bar_style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate)
     }
 
     fn seven(&self) -> bool {
@@ -1481,7 +1481,7 @@ fn set_look(v: &mut Values, look: Part) {
 /// The Look list's chosen entry for `values`.
 fn look_part(values: &Values) -> Part {
     match values.bar_style {
-        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex => Part::LookXp,
+        crate::theme::BarStyle::Xp | crate::theme::BarStyle::Zune | crate::theme::BarStyle::Plex | crate::theme::BarStyle::Slate => Part::LookXp,
         crate::theme::BarStyle::Seven => Part::LookSeven,
         crate::theme::BarStyle::Vista => Part::LookVista,
         crate::theme::BarStyle::Classic => Part::Look(values.era),
@@ -1574,7 +1574,7 @@ fn first_control(era: Era, page: Page, values: &Values) -> Part {
         Page::Theme => Part::LookList,
         Page::OwnTaskbar => Part::WinKey(values.windows_key),
         Page::Programs => Part::Shown(values.programs),
-        p => controls(era, values.bar_style == BarStyle::Xp || values.bar_style == BarStyle::Zune || values.bar_style == BarStyle::Plex, p)[0],
+        p => controls(era, matches!(values.bar_style, BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate), p)[0],
     }
 }
 
@@ -1841,7 +1841,7 @@ const DROP_ROW_H: i32 = 13;
 fn language_field(p: &Properties) -> Rect {
     let y = theme_form(p).style_y
         + match p.values.bar_style {
-            BarStyle::Xp | BarStyle::Zune | BarStyle::Plex => XP_GROUP_H + 8,
+            BarStyle::Xp | BarStyle::Zune | BarStyle::Plex | BarStyle::Slate => XP_GROUP_H + 8,
             BarStyle::Vista => VISTA_GROUP_H + 8,
             BarStyle::Seven => SEVEN_GROUP_H + 4,
             _ => 0,

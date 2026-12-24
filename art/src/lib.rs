@@ -57,6 +57,7 @@ mod zune;
 mod zune4;
 mod plex;
 mod plex4;
+mod slate;
 mod xp_window;
 
 /// The Windows a picture was taken from.
@@ -84,6 +85,9 @@ pub enum Look {
     /// Windows XP's Plex visual style: Plex's own pictures of the things XP's `WinXp` names hold,
     /// under the same names (`plex.rs`).
     WinXpPlex,
+    /// Windows Longhorn Slate: Slate's own pictures of the things XP's `WinXp` names hold, under
+    /// the same names, plus its own bar and Start menu masters (`slate.rs`).
+    WinXpSlate,
 }
 
 /// The screen it was taken from: True Color, or that Windows on a 16-color or 256-color screen.
@@ -146,6 +150,7 @@ const GROUPS: &[&[Entry]] = &[
     // First, so that `zune_place` and `plex_place` look only through these short groups.
     zune::ENTRIES,
     plex::ENTRIES,
+    slate::ENTRIES,
     assets::ENTRIES,
     start::ENTRIES,
     banner::ENTRIES,
@@ -223,6 +228,8 @@ pub const IN_FILE: &[&str] = &[
     "zune4/",
     "plex/",
     "plex4/",
+    "slate/",
+    "slate4/",
     "seven/",
     // The 7 style's masters above size 1 (2026-12-15).
     "seven4/",
@@ -360,6 +367,26 @@ pub const fn plex_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
         if e.depth as u8 == depth as u8 && same(e.what, what) && answers(e.looks, Look::WinXpPlex) {
             return match e.art {
                 Art::Bytes(b) if PLACES[i + zune::ENTRIES.len()] != NOT_IN_FILE => Some((PLACES[i + zune::ENTRIES.len()] as usize, b.len())),
+                _ => None,
+            };
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The place in the art file of the Slate counterpart (`Look::WinXpSlate`) of the picture `what`:
+/// looked up in the third group (`slate::ENTRIES`, `GROUPS[2]`).
+pub const fn slate_place(what: &str, depth: Depth) -> Option<(usize, usize)> {
+    let group = GROUPS[2];
+    let mut i = 0;
+    while i < group.len() {
+        let e = &group[i];
+        if e.depth as u8 == depth as u8 && same(e.what, what) && answers(e.looks, Look::WinXpSlate) {
+            return match e.art {
+                Art::Bytes(b) if PLACES[i + zune::ENTRIES.len() + plex::ENTRIES.len()] != NOT_IN_FILE => {
+                    Some((PLACES[i + zune::ENTRIES.len() + plex::ENTRIES.len()] as usize, b.len()))
+                }
                 _ => None,
             };
         }

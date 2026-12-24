@@ -63,6 +63,12 @@ pub(crate) const fn pic_at(what: &str, look: Look, depth: Depth) -> Pic {
         {
             main = main.with_plex(Pic::in_file(place, len));
         }
+        // Its Slate counterpart, the same name for `Look::WinXpSlate`.
+        if let Some((place, len)) = bevel_art::slate_place(what, depth)
+            && len == main.len()
+        {
+            main = main.with_slate(Pic::in_file(place, len));
+        }
     }
     main
 }

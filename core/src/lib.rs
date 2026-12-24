@@ -2,6 +2,8 @@
 //! into a 1× pixel framebuffer. No `unsafe` and no Windows types, so all of it runs (and is
 //! tested) headless with `cargo test`; the platform layer only shows the pixels.
 #![forbid(unsafe_code)]
+// The Slate style's picture table is long; looking up the const pictures takes a while in const eval.
+#![allow(long_running_const_eval)]
 
 pub mod about;
 pub mod appwiz;
@@ -134,7 +136,9 @@ pub mod xp_icons;
 pub mod xp_kinds;
 pub mod xp_notify;
 pub mod xp_quick;
+pub mod xp_sound;
 pub mod xp_start;
 pub mod xp4;
 pub mod zune;
 pub mod plex;
+pub mod slate;

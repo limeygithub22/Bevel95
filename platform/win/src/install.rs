@@ -1345,7 +1345,7 @@ thread_local! {
 fn setup_look(era: Era, depth: Depth, scale: bevel_core::scale::Scale) -> bevel_winkit::kit::Look {
     let style = SETUP_STYLE.with(Cell::get);
     match style {
-        bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex => bevel_winkit::look::for_look_in(Era::Win2000, Depth::TrueColor, scale, style),
+        bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate => bevel_winkit::look::for_look_in(Era::Win2000, Depth::TrueColor, scale, style),
         _ => bevel_winkit::look::for_look(era, depth, scale),
     }
 }
@@ -1358,7 +1358,7 @@ fn close_open_programs(dir: &Path, job: bevel_core::setup_close::Job) -> crate::
     let settings = bevel_core::config::parse(&state_file::read(&dir.join("settings.txt")).text().unwrap_or_default()).0;
     SETUP_STYLE.with(|s| s.set(settings.bar_style));
     // Under XP's style Setup's windows wear the 2000 look inside XP's frame (`setup_look`).
-    let era = if matches!(settings.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex) { Era::Win2000 } else { settings.era };
+    let era = if matches!(settings.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate) { Era::Win2000 } else { settings.era };
     crate::setup_close::close_programs(dir, job, era, || {
         let (_, dpi) = bevel_winkit::look::main_screen();
         setup_look(era, settings.colors, bevel_core::scale::Scale::whole(scale_for_dpi(dpi)))

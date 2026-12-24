@@ -83,5 +83,5 @@ pub fn thumb(fb: &mut Framebuffer, r: Rect, vertical: bool, state: State) {
 
 /// The square between two bars.
 pub fn corner(fb: &mut Framebuffer, r: Rect) {
-    fb.fill(r, 0xFFEC_E9D8);
+    fb.fill(r, if crate::slate::active() { 0xFFF0_F1F5 } else { 0xFFEC_E9D8 });
 }

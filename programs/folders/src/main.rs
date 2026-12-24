@@ -2457,7 +2457,7 @@ static XP_STYLE: AtomicBool = AtomicBool::new(false);
 /// Windows XP's folder window: the 2000 look's window under XP's bar style, whatever look is set
 /// (XP folder windows). The look's era to use, and whether it is XP's.
 fn xp_look(era: Era, look: &kit::Look) -> (Era, bool) {
-    let xp = matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex);
+    let xp = matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate);
     XP_STYLE.store(xp, Ordering::SeqCst);
     // XP's Tiles: the person's own pictures read at 48, and at a whole size above 1 drawn upscaled
     // also Windows' largest picture averaged to the box (read with the other pictures, off the
@@ -2496,7 +2496,7 @@ fn create_window(shows: Shows, exploring: bool, facts: Facts) -> Option<HWND> {
     let files = matches!(shows, Shows::Folder(_) | Shows::RecycleBin) || shows == Shows::Desktop;
     let mut form = FolderWindow::new(era, &title, small_art(era, small), files, size);
     form.set_bin(shows == Shows::RecycleBin);
-    form.set_xp(matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex));
+    form.set_xp(matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate));
     seven_window::dress(&mut form, shows.place());
     // XP's window has its own, off by default (XP folder windows).
     form.status_bar = !seven && SAVED.with(|s| if form.is_xp() { s.borrow().status_bar_xp } else { s.borrow().status_bar });
@@ -4079,7 +4079,7 @@ fn windows_bin_instead(shows: &Shows) -> bool {
 
 /// Whether the folder windows draw XP's window now (XP's bar style, the 2000 look's window).
 fn xp_now(_era: Era) -> bool {
-    ERA_LOOK.with(|l| l.borrow().as_ref().is_some_and(|(_, look)| matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex)))
+    ERA_LOOK.with(|l| l.borrow().as_ref().is_some_and(|(_, look)| matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate)))
 }
 
 /// The place's 16-pixel picture for the caption and the task button: XP's own under XP's style

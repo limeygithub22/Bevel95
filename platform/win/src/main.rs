@@ -99,6 +99,7 @@ mod wallpaper_browse;
 mod watcher;
 mod welcome_window;
 mod win31;
+mod xp_sound;
 mod window_list;
 mod windows_own;
 mod zones;

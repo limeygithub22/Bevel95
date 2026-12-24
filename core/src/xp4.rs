@@ -182,6 +182,7 @@ pub enum Variant {
     Xp,
     Zune,
     Plex,
+    Slate,
 }
 
 /// One recorded part: what `xp::paint_part` was asked to lay.
@@ -272,6 +273,39 @@ const MENU_ARROW: Pic = crate::art::pic_exactly::<{ 64 * 96 * 4 }>("xp4/menu-mor
 const MENU_ARROW_HOT: Pic = crate::art::pic_exactly::<{ 64 * 96 * 4 }>("xp4/menu-more-arrow-hot", Look::WinXp);
 const SHADOW: Pic = crate::art::pic_exactly::<{ 391 * 5 * 4 }>("xp/start-menu-shadow", Look::WinXp);
 const MENU_LOGOFF: Pic = crate::art::pic_exactly::<{ 388 * 156 * 4 }>("xp4/menu-logoff", Look::WinXp);
+
+// Slate's 4x masters (art `slate4/...`): the Slate bar style above size 1.
+const S_TASKBAR: Pic = crate::art::pic_exactly::<{ 200 * 112 * 4 }>("slate4/taskbar", Look::WinXp);
+const S_START_NORMAL: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("slate4/start-button-normal", Look::WinXp);
+const S_START_HOT: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("slate4/start-button-hot", Look::WinXp);
+const S_START_PRESSED: Pic = crate::art::pic_exactly::<{ 396 * 132 * 4 }>("slate4/start-button-pressed", Look::WinXp);
+const S_WORD: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("slate4/start-word", Look::WinXp);
+const S_WORD_SHADOW: Pic = crate::art::pic_exactly::<{ 164 * 64 * 4 }>("slate4/start-word-shadow", Look::WinXp);
+const S_FLAG: Pic = crate::art::pic_exactly::<{ 100 * 80 * 4 }>("slate4/start-flag", Look::WinXp);
+const S_TASK_NORMAL: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("slate4/task-button-normal", Look::WinXp);
+const S_TASK_HOT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("slate4/task-button-hot", Look::WinXp);
+const S_TASK_FRONT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("slate4/task-button-in-front", Look::WinXp);
+const S_TASK_FRONT_HOT: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("slate4/task-button-in-front-hot", Look::WinXp);
+const S_TASK_FLASH: Pic = crate::art::pic_exactly::<{ 104 * 112 * 4 }>("slate4/task-button-flashing", Look::WinXp);
+const S_TRAY: Pic = crate::art::pic_exactly::<{ 440 * 112 * 4 }>("slate4/tray", Look::WinXp);
+const S_QUICK: Pic = crate::art::pic_exactly::<{ 52 * 672 * 4 }>("slate4/quick-button", Look::WinXp);
+/// Slate's round arrow by `Master::TrayChevron`'s state.
+const S_CHEVRON: [Pic; 6] = [
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("slate4/tray-chevron-closed-normal", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("slate4/tray-chevron-closed-hot", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("slate4/tray-chevron-closed-pressed", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("slate4/tray-chevron-open-normal", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("slate4/tray-chevron-open-hot", Look::WinXp),
+    crate::art::pic_exactly::<{ 76 * 80 * 4 }>("slate4/tray-chevron-open-pressed", Look::WinXp),
+];
+const S_MENU_BAND: Pic = crate::art::pic_exactly::<{ 480 * 252 * 4 }>("slate4/menu-band", Look::WinXp);
+const S_MENU_FRAME: Pic = crate::art::pic_exactly::<{ 220 * 220 * 4 }>("slate4/menu-user-frame", Look::WinXp);
+const S_MENU_LEFT: Pic = crate::art::pic_exactly::<{ 624 * 16 * 4 }>("slate4/menu-left", Look::WinXp);
+const S_MENU_RIGHT: Pic = crate::art::pic_exactly::<{ 720 * 24 * 4 }>("slate4/menu-right", Look::WinXp);
+const S_MENU_MORE: Pic = crate::art::pic_exactly::<{ 16 * 8 * 4 }>("slate4/menu-more", Look::WinXp);
+const S_MENU_ARROW: Pic = crate::art::pic_exactly::<{ 64 * 96 * 4 }>("slate4/menu-more-arrow-normal", Look::WinXp);
+const S_MENU_ARROW_HOT: Pic = crate::art::pic_exactly::<{ 64 * 96 * 4 }>("slate4/menu-more-arrow-hot", Look::WinXp);
+const S_MENU_LOGOFF: Pic = crate::art::pic_exactly::<{ 388 * 156 * 4 }>("slate4/menu-logoff", Look::WinXp);
 
 // Zune's 4x masters (art `zune4/...`; `core::zune`): Bevel95's recolour of the XP 4x masters
 // (`tools/dev/zune_assets.py`), for the Zune bar style above size 1.
@@ -402,11 +436,12 @@ const ICONS: [[Pic; 4]; 12] = [
     ],
 ];
 
-/// The XP picture or, while painting Zune, its Zune counterpart.
-fn pick(xp: Pic, zune: Pic, plex: Pic) -> Pic {
+/// The XP picture or the active style's counterpart.
+fn pick(xp: Pic, zune: Pic, plex: Pic, slate: Pic) -> Pic {
     match variant() {
         Variant::Zune => zune,
         Variant::Plex => plex,
+        Variant::Slate => slate,
         _ => xp,
     }
 }
@@ -414,34 +449,37 @@ fn pick(xp: Pic, zune: Pic, plex: Pic) -> Pic {
 /// The master's picture for `master` in `state`, at 4x.
 fn master_pic(master: Master, state: i32) -> Icon {
     let (bytes, w): (Pic, i32) = match (master, state) {
-        (Master::Taskbar, _) => (pick(TASKBAR, Z_TASKBAR, P_TASKBAR), 200),
-        (Master::StartButton, 1) => (pick(START_HOT, Z_START_HOT, P_START_HOT), 396),
-        (Master::StartButton, 2) => (pick(START_PRESSED, Z_START_PRESSED, P_START_PRESSED), 396),
-        (Master::StartButton, _) => (pick(START_NORMAL, Z_START_NORMAL, P_START_NORMAL), 396),
-        (Master::TaskButton, 1) => (pick(TASK_HOT, Z_TASK_HOT, P_TASK_HOT), 104),
-        (Master::TaskButton, 2 | 4) => (pick(TASK_FRONT, Z_TASK_FRONT, P_TASK_FRONT), 104),
-        (Master::TaskButton, 3 | 5) => (pick(TASK_FRONT_HOT, Z_TASK_FRONT_HOT, P_TASK_FRONT_HOT), 104),
-        (Master::TaskButton, _) => (pick(TASK_NORMAL, Z_TASK_NORMAL, P_TASK_NORMAL), 104),
-        (Master::TaskFlash, _) => (pick(TASK_FLASH, Z_TASK_FLASH, P_TASK_FLASH), 104),
-        (Master::Tray, _) => (pick(TRAY, Z_TRAY, P_TRAY), 440),
-        (Master::TrayChevron, s) => (pick(CHEVRON[s.clamp(0, 5) as usize], Z_CHEVRON[s.clamp(0, 5) as usize], P_CHEVRON[s.clamp(0, 5) as usize]), 76),
+        (Master::Taskbar, _) => (pick(TASKBAR, Z_TASKBAR, P_TASKBAR, S_TASKBAR), 200),
+        (Master::StartButton, 1) => (pick(START_HOT, Z_START_HOT, P_START_HOT, S_START_HOT), 396),
+        (Master::StartButton, 2) => (pick(START_PRESSED, Z_START_PRESSED, P_START_PRESSED, S_START_PRESSED), 396),
+        (Master::StartButton, _) => (pick(START_NORMAL, Z_START_NORMAL, P_START_NORMAL, S_START_NORMAL), 396),
+        (Master::TaskButton, 1) => (pick(TASK_HOT, Z_TASK_HOT, P_TASK_HOT, S_TASK_HOT), 104),
+        (Master::TaskButton, 2 | 4) => (pick(TASK_FRONT, Z_TASK_FRONT, P_TASK_FRONT, S_TASK_FRONT), 104),
+        (Master::TaskButton, 3 | 5) => (pick(TASK_FRONT_HOT, Z_TASK_FRONT_HOT, P_TASK_FRONT_HOT, S_TASK_FRONT_HOT), 104),
+        (Master::TaskButton, _) => (pick(TASK_NORMAL, Z_TASK_NORMAL, P_TASK_NORMAL, S_TASK_NORMAL), 104),
+        (Master::TaskFlash, _) => (pick(TASK_FLASH, Z_TASK_FLASH, P_TASK_FLASH, S_TASK_FLASH), 104),
+        (Master::Tray, _) => (pick(TRAY, Z_TRAY, P_TRAY, S_TRAY), 440),
+        (Master::TrayChevron, s) => (
+            pick(CHEVRON[s.clamp(0, 5) as usize], Z_CHEVRON[s.clamp(0, 5) as usize], P_CHEVRON[s.clamp(0, 5) as usize], S_CHEVRON[s.clamp(0, 5) as usize]),
+            76,
+        ),
         (Master::QuickButton, s) => {
             // One 52x112 frame of the strip, chosen before it is shrunk.
-            let strip = rgba(&pick(QUICK, Z_QUICK, P_QUICK), 52);
+            let strip = rgba(&pick(QUICK, Z_QUICK, P_QUICK, S_QUICK), 52);
             let at = (s.clamp(0, 5) * 112 * 52) as usize;
             return Icon { width: 52, height: 112, pixels: strip.pixels[at..at + 112 * 52].to_vec() };
         }
-        (Master::MenuBand | Master::MenuBandMiddle, _) => (MENU_BAND, 480),
-        (Master::MenuFrame, _) => (MENU_FRAME, 220),
-        (Master::MenuLeft, _) => (MENU_LEFT, 624),
-        (Master::MenuRight, _) => (MENU_RIGHT, 720),
-        (Master::MenuMore, _) => (MENU_MORE, 16),
-        (Master::MenuMoreArrow, 1) => (MENU_ARROW_HOT, 64),
-        (Master::MenuMoreArrow, _) => (MENU_ARROW, 64),
-        (Master::MenuLogoff, _) => (MENU_LOGOFF, 388),
-        (Master::StartWord, _) => (pick(WORD, Z_WORD, P_WORD), 164),
-        // The normal XP flag on the Start button in every look, Zune included.
-        (Master::StartFlag, _) => (FLAG, 100),
+        (Master::MenuBand | Master::MenuBandMiddle, _) => (pick(MENU_BAND, MENU_BAND, MENU_BAND, S_MENU_BAND), 480),
+        (Master::MenuFrame, _) => (pick(MENU_FRAME, MENU_FRAME, MENU_FRAME, S_MENU_FRAME), 220),
+        (Master::MenuLeft, _) => (pick(MENU_LEFT, MENU_LEFT, MENU_LEFT, S_MENU_LEFT), 624),
+        (Master::MenuRight, _) => (pick(MENU_RIGHT, MENU_RIGHT, MENU_RIGHT, S_MENU_RIGHT), 720),
+        (Master::MenuMore, _) => (pick(MENU_MORE, MENU_MORE, MENU_MORE, S_MENU_MORE), 16),
+        (Master::MenuMoreArrow, 1) => (pick(MENU_ARROW_HOT, MENU_ARROW_HOT, MENU_ARROW_HOT, S_MENU_ARROW_HOT), 64),
+        (Master::MenuMoreArrow, _) => (pick(MENU_ARROW, MENU_ARROW, MENU_ARROW, S_MENU_ARROW), 64),
+        (Master::MenuLogoff, _) => (pick(MENU_LOGOFF, MENU_LOGOFF, MENU_LOGOFF, S_MENU_LOGOFF), 388),
+        (Master::StartWord, _) => (pick(WORD, Z_WORD, P_WORD, S_WORD), 164),
+        // XP's own flag on the Start button under XP, Zune's under Zune, Plex's under Plex, Slate's under Slate.
+        (Master::StartFlag, _) => (pick(FLAG, FLAG, P_FLAG, S_FLAG), 100),
         (Master::StartLabel { text, shadow }, _) => return label::master(text, shadow),
         (Master::MenuShadow, _) => (SHADOW, 391),
         // (not a master: laid by `menu_icon`; its 4x size for completeness)
@@ -458,11 +496,9 @@ fn master_pic(master: Master, state: i32) -> Icon {
 }
 
 fn word_parts() -> [(Icon, Rect); 3] {
-    let zune = variant() == Variant::Zune;
-    let plex = variant() == Variant::Plex;
-    let flag = rgba(&if plex { P_FLAG } else { FLAG }, 100);
-    let shadow = rgba(&if zune { Z_WORD_SHADOW } else if plex { P_WORD_SHADOW } else { WORD_SHADOW }, 164);
-    let word = rgba(&if zune { Z_WORD } else if plex { P_WORD } else { WORD }, 164);
+    let flag = rgba(&pick(FLAG, FLAG, P_FLAG, S_FLAG), 100);
+    let shadow = rgba(&pick(WORD_SHADOW, Z_WORD_SHADOW, P_WORD_SHADOW, S_WORD_SHADOW), 164);
+    let word = rgba(&pick(WORD, Z_WORD, P_WORD, S_WORD), 164);
     // On the button, at 1x (the kit's manifest): the flag at (10, 5), the shadow and the word at (34, 8).
     [(flag, Rect::new(10, 5, 25, 20)), (shadow, Rect::new(34, 8, 41, 16)), (word, Rect::new(34, 8, 41, 16))]
 }

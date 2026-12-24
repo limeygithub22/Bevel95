@@ -115,6 +115,7 @@ pub struct Pic {
     main: Kept,
     zune: Option<Kept>,
     plex: Option<Kept>,
+    slate: Option<Kept>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -143,22 +144,27 @@ impl Kept {
 impl Pic {
     /// A picture kept inside the program (for the core's lookups, `art::pic`).
     pub const fn here(bytes: &'static [u8]) -> Pic {
-        Pic { main: Kept::Here(bytes), zune: None, plex: None }
+        Pic { main: Kept::Here(bytes), zune: None, plex: None, slate: None }
     }
 
     /// The picture at `place` in the art file, `len` bytes long (for the core's lookups).
     pub const fn in_file(place: usize, len: usize) -> Pic {
-        Pic { main: Kept::File(place, len), zune: None, plex: None }
+        Pic { main: Kept::File(place, len), zune: None, plex: None, slate: None }
     }
 
     /// This picture with its Zune counterpart (same byte length, `art::pic_at` checks it).
     pub const fn with_zune(self, zune: Pic) -> Pic {
-        Pic { main: self.main, zune: Some(zune.main), plex: self.plex }
+        Pic { main: self.main, zune: Some(zune.main), plex: self.plex, slate: self.slate }
     }
 
     /// This picture with its Plex counterpart (same byte length, `art::pic_at` checks it).
     pub const fn with_plex(self, plex: Pic) -> Pic {
-        Pic { main: self.main, zune: self.zune, plex: Some(plex.main) }
+        Pic { main: self.main, zune: self.zune, plex: Some(plex.main), slate: self.slate }
+    }
+
+    /// This picture with its Slate counterpart (same byte length, `art::pic_at` checks it).
+    pub const fn with_slate(self, slate: Pic) -> Pic {
+        Pic { main: self.main, zune: self.zune, plex: self.plex, slate: Some(slate.main) }
     }
 
     /// Its bytes (from the art file read at the start, for one of the file's); the Zune
@@ -166,6 +172,7 @@ impl Pic {
     pub fn bytes(self) -> &'static [u8] {
         if crate::zune::active() && let Some(z) = self.zune { return z.bytes(); }
         if crate::plex::active() && let Some(p) = self.plex { return p.bytes(); }
+        if crate::slate::active() && let Some(s) = self.slate { return s.bytes(); }
         self.main.bytes()
     }
 
