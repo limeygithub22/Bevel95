@@ -244,7 +244,7 @@ fn scrub(fb: &mut Framebuffer) {
 /// Whether XP's frame goes around `form` painted with `look`, and the frame it paints: a dry
 /// painting at 1x, recorded (`luna::record`).
 fn luna_of<F: Form>(form: &F, look: &Look, secret: bool) -> Option<bevel_core::luna::Record> {
-    if !matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate) {
+    if !matches!(look.theme.bar_style, bevel_core::theme::BarStyle::Xp | bevel_core::theme::BarStyle::Zune | bevel_core::theme::BarStyle::Plex | bevel_core::theme::BarStyle::Slate | bevel_core::theme::BarStyle::Jade) {
         return None;
     }
     let (w, h) = form.size();
